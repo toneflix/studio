@@ -34,6 +34,8 @@ const icons: Record<string, string> = {
   add: 'plus',
   keys: 'keyboard-music',
   more: 'ellipsis',
+  expand: 'maximize-2',
+  collapse: 'minimize-2',
 };
 
 /** Shape attributes changed from Lucide's: the record dot is drawn smaller, as on hardware. */

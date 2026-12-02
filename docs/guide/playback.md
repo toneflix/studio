@@ -69,7 +69,22 @@ engine.mixer.set(null, { volume: dbToGain(-3) }); // the master
 engine.mixer.on('change', ({ track, settings }) => updateFader(track, settings));
 ```
 
-Volume is linear gain, where 1 leaves the track unchanged. `dbToGain` and `gainToDb` convert from and to decibels. Mixer settings aren't part of the timeline's undo history. Save them with `engine.mixer.snapshot()` and bring them back with `engine.mixer.restore(snapshot)`.
+### Buses and sends
+
+A bus is a channel with no clips of its own. Tracks play into it through their `output`, or send a copy with `sends`, each at its own level, after the fader or before it with `pre: true`. A bus plays into the master unless its own `output` names another bus.
+
+```ts
+const drums = engine.mixer.addBus({ name: 'Drums' });
+const verb = engine.mixer.addBus({ name: 'Reverb' });
+
+engine.mixer.set('kick', { output: drums.id });
+engine.mixer.set('vox', { sends: [{ bus: verb.id, level: 0.4 }] });
+engine.mixer.channel(verb.id).setEffects([reverb]);
+```
+
+Bus ids share the track ids' place, so `set`, `channel` and plugin racks take either. Outputs and sends that would loop back, or name a bus that doesn't exist, are dropped; `canRoute(from, to)` and `destinations(id)` tell you what is allowed. `removeBus(id)` sends its channels back to the master. Soloing a channel keeps what plays into it and what it plays into heard.
+
+Volume is linear gain, where 1 leaves the track unchanged. `dbToGain` and `gainToDb` convert from and to decibels. Mixer settings aren't part of the timeline's undo history. Save them, buses included, with `engine.mixer.snapshot()` and bring them back with `engine.mixer.restore(snapshot)`, which replaces the buses.
 
 ## Effects
 

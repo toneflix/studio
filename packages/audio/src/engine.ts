@@ -38,7 +38,7 @@ export interface RenderOptions {
   sampleRate?: number;
   channels?: number;
   /**
-   * Effects for the render, made in its context. `track` is null for the master.
+   * Effects for the render, made in its context, for each track and bus; `track` is null for the master.
    * Tasks passed to `atStart` run once the render starts, before any sound, for settings
    * that only take hold while audio runs.
    */
@@ -329,7 +329,9 @@ export class AudioEngine extends Emitter<AudioEngineEvents> {
 
     if (options.effects) {
       engine.mixer.master.setEffects(await options.effects(null, offline, onStart));
-      for (const track of this.current.tracks) engine.mixer.channel(track.id).setEffects(await options.effects(track.id, offline, onStart));
+      for (const id of [...this.current.tracks.map((track) => track.id), ...this.mixer.buses.map((bus) => bus.id)]) {
+        engine.mixer.channel(id).setEffects(await options.effects(id, offline, onStart));
+      }
     }
 
     engine.origin = from;

@@ -87,6 +87,9 @@ export class PluginRack extends Emitter<PluginRackEvents> {
       engine.on('pause', transport),
       engine.on('seek', transport),
       engine.on('loop', transport),
+      engine.mixer.on('buses', ({ removed }) => {
+        for (const id of removed) this.clear(id);
+      }),
     ];
   }
 
