@@ -674,7 +674,7 @@ export class StudioToolbar {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  /** Pick an app project, a DAWproject, a zipped REAPER project, or an .rpp with its audio files, and open it. */
+  /** Pick an app project, a DAWproject, a zipped REAPER project, or an .rpp or Ableton .als with its audio files, and open it. */
   private openProject(button: HTMLButtonElement | undefined) {
     const engine = this.engine;
     if (!engine) return;
@@ -682,7 +682,7 @@ export class StudioToolbar {
     const input = this.doc.createElement('input');
 
     input.type = 'file';
-    input.accept = `.${this.project.app.extension ?? DEFAULT_APP.extension},.dawproject,.zip,.rpp,audio/*`;
+    input.accept = `.${this.project.app.extension ?? DEFAULT_APP.extension},.dawproject,.als,.zip,.rpp,audio/*`;
     input.multiple = true;
     input.addEventListener('change', () => {
       const files = [...(input.files ?? [])];

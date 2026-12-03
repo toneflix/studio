@@ -1,7 +1,7 @@
 {
   "name": "@toneflix/studio-exchange",
   "version": "0.7.0",
-  "description": "Project exchange for Toneflix Studio: save sessions in the app's own format with plugins, or as REAPER projects or DAWprojects for Bitwig Studio, Studio One and Cubase, and open them again, with tracks, clips, fades, automation, markers and tempo. Import and export instrument tracks as MIDI files.",
+  "description": "Project exchange for Toneflix Studio: save sessions in the app's own format with plugins, or as REAPER projects or DAWprojects for Bitwig Studio, Studio One and Cubase, and open them again, Ableton Live sets too, with tracks, clips, fades, automation, markers and tempo. Import and export instrument tracks as MIDI files.",
   "license": "MIT",
   "author": "Toneflix <code@toneflix.com.ng>",
   "repository": {
@@ -22,6 +22,7 @@
     "bitwig",
     "studio-one",
     "cubase",
+    "ableton",
     "project",
     "audio",
     "export"
