@@ -14,7 +14,7 @@ import type { StudioMixer } from './mixer-view.ts';
 import { injectControlStyles } from './styles.ts';
 
 /** A toolbar button, the File menu, the snap picker, the transport display, the output meter, or `'|'` for a divider. */
-export type ToolbarItem = Exclude<IconName, 'pause' | 'mute' | 'solo' | 'save' | 'close' | 'chevron' | 'plugin' | 'add'> | 'file' | 'display' | 'meter' | '|';
+export type ToolbarItem = Exclude<IconName, 'pause' | 'mute' | 'solo' | 'save' | 'close' | 'chevron' | 'plugin' | 'add' | 'expand' | 'collapse'> | 'file' | 'display' | 'meter' | '|';
 
 export type ToolbarLabels = Record<Exclude<ToolbarItem, '|'> | 'pause' | 'tempo' | 'timeSignature' | 'save' | 'close' | 'appProject' | 'reaperProject' | 'importMidi' | 'exportMidi', string>;
 

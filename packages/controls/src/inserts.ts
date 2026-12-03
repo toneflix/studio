@@ -1,4 +1,5 @@
 import type { PluginRack, PluginSlot } from '@toneflix/studio-plugins';
+import { openMenu } from '@toneflix/studio-timeline';
 import { openFloatingWindow, shrinkToFit } from './floating-window.ts';
 import { type IconSet } from './icons.ts';
 
@@ -11,6 +12,9 @@ export interface PluginChoice {
 export interface InsertsLabels {
   add: string;
   bypass: string;
+  open: string;
+  moveUp: string;
+  moveDown: string;
   remove: string;
   close: string;
   loading: string;
@@ -20,6 +24,9 @@ export interface InsertsLabels {
 export const DEFAULT_INSERTS_LABELS: InsertsLabels = {
   add: 'Add plugin',
   bypass: 'Bypass',
+  open: 'Open editor',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
   remove: 'Remove',
   close: 'Close',
   loading: 'Loading…',
@@ -101,9 +108,13 @@ export const openPluginEditor = async (doc: Document, rack: PluginRack, slot: Pl
   return handle;
 };
 
+/** The insert being dragged, so drops only land in its own chain. */
+let dragging: { track: string | null; id: string } | null = null;
+
 /**
  * A channel's insert slots: each plugin with a bypass switch, its name (opens its
- * editor) and a remove button, then an add button.
+ * editor) and a remove button, then an add button. Drag a plugin to reorder the
+ * chain, or right-click it for a menu.
  */
 export const createInserts = (doc: Document, rack: PluginRack, track: string | null, options: InsertsOptions = {}) => {
   const labels = options.labels ?? DEFAULT_INSERTS_LABELS;
@@ -207,6 +218,49 @@ export const createInserts = (doc: Document, rack: PluginRack, track: string | n
         remove.textContent = '×';
         remove.addEventListener('click', () => rack.remove(track, slot.id));
         row.append(power, name, remove);
+        row.draggable = true;
+        row.addEventListener('dragstart', (e) => {
+          dragging = { track, id: slot.id };
+          e.dataTransfer?.setData('text/plain', slot.name);
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+        });
+        row.addEventListener('dragend', () => {
+          dragging = null;
+          row.classList.remove('tfs-insert--drop');
+        });
+        row.addEventListener('dragover', (e) => {
+          if (dragging?.track !== track || dragging.id === slot.id) return;
+
+          e.preventDefault();
+          row.classList.add('tfs-insert--drop');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('tfs-insert--drop'));
+        row.addEventListener('drop', (e) => {
+          row.classList.remove('tfs-insert--drop');
+          if (dragging?.track !== track) return;
+
+          e.preventDefault();
+          rack.move(track, dragging.id, rack.slots(track).indexOf(slot));
+          dragging = null;
+        });
+        row.addEventListener('contextmenu', (e) => {
+          const chain = rack.slots(track);
+          const index = chain.indexOf(slot);
+
+          e.preventDefault();
+          openMenu(
+            doc,
+            { x: e.clientX, y: e.clientY },
+            [
+              { label: labels.open, onSelect: () => void openPluginEditor(doc, rack, slot, options) },
+              { label: `${slot.bypass ? '✓ ' : ''}${labels.bypass}`, onSelect: () => rack.setBypass(track, slot.id, !slot.bypass) },
+              { label: labels.moveUp, disabled: index === 0, onSelect: () => rack.move(track, slot.id, index - 1) },
+              { label: labels.moveDown, disabled: index === chain.length - 1, onSelect: () => rack.move(track, slot.id, index + 1) },
+              { label: labels.remove, danger: true, onSelect: () => rack.remove(track, slot.id) },
+            ],
+            slot.name,
+          );
+        });
 
         return row;
       }),

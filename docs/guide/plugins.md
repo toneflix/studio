@@ -29,8 +29,9 @@ Each mixer strip then has insert slots above the pan knob:
 - The dot turns a plugin on or off (bypass). A bypassed plugin lets the sound pass untouched.
 - The name opens the plugin's editor in a window you can drag. Clicking it again brings the window forward.
 - **×** removes the plugin.
+- Drag a plugin up or down to change the order, or right-click it for open, bypass, move up, move down and remove.
 
-Sound goes through the plugins from top to bottom, before the fader and pan. With `plugins`, the toolbar's export includes every plugin that is on.
+Sound goes through the plugins from top to bottom, before the fader and pan. Buses have insert slots too, so a reverb bus can hold one reverb that several tracks send to. With `plugins`, the toolbar's export includes every plugin that is on.
 
 Try it in the [playground](/playground): open the mixer and add the demo Echo or Drive.
 

@@ -151,13 +151,26 @@ export const CONTROL_STYLES = `
   .tfs-browser-search input { height: 38px; font-size: 16px; }
 }
 
-.tfs-mixer { display: flex; height: var(--tfs-mixer-height, 320px); box-sizing: border-box; border-top: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); background: var(--tfs-mixer-bg, #111114); color: var(--tfs-toolbar-text, #e8e8ea); font: 12px/1.3 system-ui, sans-serif; }
+.tfs-mixer { display: flex; flex-direction: column; height: var(--tfs-mixer-height, 440px); box-sizing: border-box; border-top: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); background: var(--tfs-mixer-bg, #111114); color: var(--tfs-toolbar-text, #e8e8ea); font: 12px/1.3 system-ui, sans-serif; }
 .tfs-mixer[hidden] { display: none; }
 .tfs-mixer--overlay { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 100%; box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.45); animation: tfs-mixer-in 0.18s ease-out; }
 @keyframes tfs-mixer-in { from { transform: translateY(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tfs-mixer--overlay { animation: none; } }
+.tfs-mixer--expanded { height: 100%; }
+.tfs-mixer-head { display: flex; flex: none; align-items: center; gap: 2px; height: 30px; padding: 0 6px 0 12px; border-bottom: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); }
+.tfs-mixer-title { flex: 1; color: var(--tfs-display-muted, #9a9aa2); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.tfs-mixer-tool { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: none; color: var(--tfs-display-muted, #9a9aa2); font: inherit; font-size: 11px; cursor: pointer; }
+.tfs-mixer-tool:hover { background: rgba(255, 255, 255, 0.08); color: var(--tfs-toolbar-text, #e8e8ea); }
+.tfs-mixer-tool:focus-visible { outline: 2px solid var(--tfs-toolbar-active, #03bfff); outline-offset: -2px; }
+.tfs-mixer-tool .tfs-icon { width: 14px; height: 14px; }
+.tfs-mixer-body { display: flex; flex: 1; min-height: 0; }
 .tfs-mixer-strips { display: flex; flex: 1; min-width: 0; overflow-x: auto; }
-.tfs-channel { display: flex; flex: none; flex-direction: column; align-items: center; gap: 8px; width: var(--tfs-channel-width, 84px); padding-top: 10px; box-sizing: border-box; border-right: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); background: var(--tfs-channel-bg, #1a1a1e); }
+.tfs-mixer-group { display: flex; flex: none; }
+.tfs-mixer-group--buses { border-left: 2px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); }
+.tfs-mixer-group[hidden] { display: none; }
+.tfs-channel { display: flex; flex: none; flex-direction: column; align-items: center; gap: 6px; width: var(--tfs-channel-width, 84px); padding-top: 10px; box-sizing: border-box; border-right: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); background: var(--tfs-channel-bg, #1a1a1e); }
+.tfs-channel--bus { background: var(--tfs-channel-bus-bg, #1e1e25); }
+.tfs-channel--bus .tfs-channel-name { cursor: pointer; }
 .tfs-channel--master { border-right: 0; border-left: 2px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); background: var(--tfs-channel-master-bg, #202026); }
 .tfs-channel-buttons { display: flex; gap: 4px; }
 .tfs-channel-body { display: flex; flex: 1; min-height: 0; gap: 3px; justify-content: center; }
@@ -170,7 +183,7 @@ export const CONTROL_STYLES = `
 .tfs-fader:focus-visible { outline: 2px solid var(--tfs-toolbar-active, #03bfff); outline-offset: 2px; }
 .tfs-channel-db { min-width: 44px; padding: 2px 4px; box-sizing: border-box; border-radius: 4px; background: var(--tfs-display-bg, #0b0d10); font: 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; font-variant-numeric: tabular-nums; }
 .tfs-channel-name { width: 100%; padding: 5px 4px; box-sizing: border-box; overflow: hidden; background: var(--clip, #8d8d96); color: #fff; font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); }
-.tfs-inserts { display: flex; flex: none; flex-direction: column; gap: 2px; width: 100%; height: var(--tfs-inserts-height, 78px); padding: 0 5px; box-sizing: border-box; overflow-y: auto; scrollbar-width: thin; }
+.tfs-inserts { display: flex; flex: none; flex-direction: column; gap: 2px; width: 100%; height: var(--tfs-inserts-height, 60px); padding: 0 5px; box-sizing: border-box; overflow-y: auto; scrollbar-width: thin; }
 .tfs-inserts-list { display: flex; flex-direction: column; gap: 2px; }
 .tfs-insert { display: flex; align-items: center; height: 18px; flex: none; box-sizing: border-box; border: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); border-radius: 3px; background: var(--tfs-insert-bg, #26262c); color: var(--tfs-toolbar-text, #e8e8ea); font: 600 10px/1 system-ui, sans-serif; overflow: hidden; }
 .tfs-insert button { height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -184,6 +197,24 @@ export const CONTROL_STYLES = `
 .tfs-insert:hover .tfs-insert-remove, .tfs-insert-remove:focus-visible { opacity: 0.7; }
 .tfs-insert--add { justify-content: center; border-style: dashed; background: transparent; color: var(--tfs-muted, #8d8d96); font-size: 12px; cursor: pointer; }
 .tfs-insert--add:hover:not(:disabled) { color: var(--tfs-toolbar-text, #e8e8ea); border-color: var(--tfs-muted, #8d8d96); }
+.tfs-insert[draggable='true'] { cursor: grab; }
+.tfs-insert--drop { box-shadow: inset 0 2px 0 var(--tfs-toolbar-active, #03bfff); }
+.tfs-sends { display: flex; flex: none; flex-direction: column; gap: 2px; width: 100%; height: var(--tfs-sends-height, 40px); padding: 0 5px; box-sizing: border-box; overflow-y: auto; scrollbar-width: thin; }
+.tfs-sends-list { display: flex; flex-direction: column; gap: 2px; }
+.tfs-send { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 2px; height: 18px; padding: 0 4px; box-sizing: border-box; border: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); border-radius: 3px; background: linear-gradient(to right, color-mix(in srgb, var(--send, #8d8d96) 60%, #26262c) calc(var(--level, 0) * 100%), var(--tfs-insert-bg, #26262c) 0); color: var(--tfs-toolbar-text, #e8e8ea); font: 600 10px/1 system-ui, sans-serif; cursor: ew-resize; touch-action: none; user-select: none; overflow: hidden; }
+.tfs-send[data-pre='true'] { border-style: dashed; border-color: var(--send, #8d8d96); }
+.tfs-send:focus-visible { outline: 2px solid var(--tfs-toolbar-active, #03bfff); outline-offset: 1px; }
+.tfs-send-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); }
+.tfs-send-db { flex: none; font: 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace; opacity: 0.85; }
+.tfs-send--add { justify-content: center; border-style: dashed; background: transparent; color: var(--tfs-muted, #8d8d96); font-size: 12px; cursor: pointer; }
+.tfs-send--add:hover { color: var(--tfs-toolbar-text, #e8e8ea); border-color: var(--tfs-muted, #8d8d96); }
+.tfs-send--add[hidden] { display: none; }
+.tfs-channel-output { width: calc(100% - 10px); height: 18px; flex: none; padding: 0 4px; border: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.1)); border-radius: 3px; background: var(--tfs-display-bg, #0b0d10); color: var(--tfs-display-muted, #9a9aa2); font: 600 10px/1 system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.tfs-channel-output::before { content: '→ '; opacity: 0.6; }
+.tfs-channel-output[data-bus='true'] { color: var(--tfs-toolbar-text, #e8e8ea); }
+.tfs-channel-output:disabled { visibility: hidden; }
+.tfs-channel-output[hidden] { display: none; }
+.tfs-channel-rename { width: 100%; padding: 4px; box-sizing: border-box; border: 1px solid var(--tfs-toolbar-active, #03bfff); background: var(--tfs-display-bg, #0b0d10); color: inherit; font: inherit; font-weight: 600; text-align: center; }
 .tfs-insert-menu { position: fixed; z-index: 1000; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; min-width: 140px; padding: 4px; border: 1px solid var(--tfs-mixer-line, rgba(255, 255, 255, 0.12)); border-radius: 6px; background: var(--tfs-menu-bg, #1f1f24); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font: 12px/1.3 system-ui, sans-serif; }
 .tfs-insert-menu button { flex: none; padding: 6px 10px; border: 0; border-radius: 4px; background: none; color: var(--tfs-toolbar-text, #e8e8ea); font: inherit; text-align: left; cursor: pointer; }
 .tfs-insert-menu button:hover, .tfs-insert-menu button:focus-visible { background: rgba(255, 255, 255, 0.08); }

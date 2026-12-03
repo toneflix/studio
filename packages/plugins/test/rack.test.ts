@@ -31,10 +31,14 @@ class FakeEngine extends Emitter<Record<string, unknown>> {
   time = 4;
   isPlaying = false;
   chains = new Map<string | null, unknown[]>();
-  mixer = {
+  mixer = Object.assign(new (class extends Emitter<Record<string, unknown>> {
+    fire(event: string, payload: unknown) {
+      this.emit(event, payload);
+    }
+  })(), {
     master: { setEffects: (effects: unknown[]) => this.chains.set(null, effects) },
     channel: (id: string) => ({ setEffects: (effects: unknown[]) => this.chains.set(id, effects) }),
-  };
+  });
   fire(event: string) {
     this.emit(event, {});
   }
@@ -144,4 +148,15 @@ test('a module that fails to load is reported and not kept', async () => {
   assert.equal(errors.length, 2);
   assert.equal(tries, 2);
   assert.equal(rack.slots('vox').length, 0);
+});
+
+test('a bus taken off the mixer takes its plugins with it', async () => {
+  const { engine, rack } = setup();
+
+  await rack.add('bus-1', 'https://x/echo');
+  await rack.add('a', 'https://x/drive');
+  engine.mixer.fire('buses', { buses: [], removed: ['bus-1'] });
+
+  assert.deepEqual(rack.slots('bus-1'), []);
+  assert.equal(rack.slots('a').length, 1);
 });

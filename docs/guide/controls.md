@@ -139,7 +139,7 @@ const timeline = new StudioTimeline('#editor', {
 
 ## Mixer
 
-`StudioMixer` is a mixing desk view: a channel strip for each track with a pan knob, M and S, a fader with a dB scale and readout, a level meter and the track's name in its colour. A master strip sits at the end. Strips follow the timeline as tracks are added, renamed or moved, and stay in step with the track headers.
+`StudioMixer` is a mixing desk view: a channel strip for each track with sends, a pan knob, M and S, a fader with a dB scale and readout, a level meter, its output and the track's name in its colour. Bus strips follow the tracks, and a master strip sits at the end. Strips follow the timeline as tracks are added, renamed or moved, and stay in step with the track headers.
 
 ```ts
 import { StudioMixer } from '@toneflix/studio';
@@ -151,16 +151,24 @@ new StudioToolbar('#toolbar', { timeline, engine, mixer });
 
 The mixer slides up over the bottom of the element you give it, usually the timeline's, so opening it doesn't move anything else on the page. Pass `docked: true` to place it in the page flow instead, for example in a panel of your own.
 
-Given a `mixer`, the toolbar gets a mixer button that shows and hides it. You can also call `mixer.show()`, `hide()` and `toggle()`, and listen for `toggle`.
+Given a `mixer`, the toolbar gets a mixer button that shows and hides it. You can also call `mixer.show()`, `hide()` and `toggle()`, and listen for `toggle`. The header's expand button makes the mixer fill the element, like a mixer window, and back; call `setExpanded(true)` or listen for `expand` to do the same from your app.
 
 | Control | |
 | --- | --- |
 | Fader | Drag, click or use the arrow keys. Double-click or double-tap for 0 dB. The top is +6 dB; set `maxVolume` to change it |
 | Pan knob | Drag up or down, or use the arrow keys. Double-click or double-tap to centre it |
+| Send | Drag sideways or use the arrow keys for the level. Click or tap for pre or post fader, 0 dB and remove. A dashed send is pre-fader |
+| Send + | Sends the channel to a bus, or to a new one |
+| Output (→) | Where the channel plays: the master, a bus, or a new bus |
+| Bus name | Click for rename and remove; double-click to rename |
+
+### Buses and sends
+
+**Add bus** in the header adds a bus strip in the next of `busColors`. Point tracks' outputs at a bus to group them, like a drum bus, or send copies of several tracks to one with its own plugins, like a reverb return. Buses can play and send into other buses; routes that would loop back aren't offered. Pass `buses: false` to leave buses, sends and outputs out of the view.
 
 Given a `PluginRack` as `plugins`, each strip gets insert slots for plugins above the pan knob, and `catalog` lists the plugins its + button offers. See [Plugins](./plugins).
 
-Set `--tfs-mixer-height` (320px) to size it, `--tfs-channel-width` (84px) for the strips and `--tfs-inserts-height` (78px) for the insert slots.
+Set `--tfs-mixer-height` (440px) to size it, `--tfs-channel-width` (84px) for the strips, `--tfs-inserts-height` (60px) for the insert slots and `--tfs-sends-height` (40px) for the sends.
 
 ## Custom icons
 
@@ -193,7 +201,7 @@ setDefaultIcons({ play: playSvg, pause: pauseSvg, stop: stopSvg });
 
 Mute and solo show the letters M and S unless you give them icons. The arm button always shows R.
 
-Icon names: `play`, `pause`, `stop`, `record`, `loop`, `metronome`, `split`, `duplicate`, `delete`, `undo`, `redo`, `zoomIn`, `zoomOut`, `fit`, `snap`, `export`, `mute`, `solo`, `info`, `save`, `close`, `mixer`, `saveProject`, `openProject`, `browser`, `chevron` (beside File), and `plugin` and `add` (in the browser). Icons use `currentColor`, so they take the button's text colour. Play, pause, stop and record are solid shapes; the rest are outlines.
+Icon names: `play`, `pause`, `stop`, `record`, `loop`, `metronome`, `split`, `duplicate`, `delete`, `undo`, `redo`, `zoomIn`, `zoomOut`, `fit`, `snap`, `export`, `mute`, `solo`, `info`, `save`, `close`, `mixer`, `saveProject`, `openProject`, `browser`, `chevron` (beside File), `plugin` and `add` (in the browser and mixer), and `expand` and `collapse` (in the mixer). Icons use `currentColor`, so they take the button's text colour. Play, pause, stop and record are solid shapes; the rest are outlines.
 
 ## Styling
 

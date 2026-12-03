@@ -28,10 +28,13 @@ Events: `play`, `pause`, `seek` and `end` with `{ time }`, and `loop` with `{ lo
 
 | | |
 | --- | --- |
-| `mixer.set(track \| null, settings)` | `volume`, `pan`, `mute`, `solo`; `null` is the master |
-| `mixer.channel(track)` | The track's `Channel`, made on first use |
+| `mixer.set(track \| null, settings)` | `volume`, `pan`, `mute`, `solo`, `output?` (a bus id), `sends?` (`{ bus, level, pre? }[]`); `null` is the master |
+| `mixer.channel(id)` | The bus's or track's `Channel`, a track's made on first use |
+| `mixer.addBus({ id?, name?, color? })` / `updateBus(id, info)` / `moveBus(id, index)` / `removeBus(id)` | Buses; event `buses` with `removed` ids |
+| `mixer.buses`, `mixer.isBus(id)` | |
+| `mixer.canRoute(from, to)` / `mixer.destinations(id)` | Whether a channel can play or send into a bus without a loop, and the buses it can |
 | `mixer.master` | The master `Channel` |
-| `mixer.snapshot()` / `mixer.restore(snapshot)` | Every channel's settings, to save and load |
+| `mixer.snapshot()` / `mixer.restore(snapshot)` | Every channel's settings and the buses, to save and load |
 | `channel.setEffects(effects)` | `AudioNode` or `{ input, output }`, in order |
 | `channel.levels()` | Peak level of the left and right sides right now, as gains |
 | `channel.automation` | `{ volume, pan }` AudioParams the engine drives from the track's automation |
@@ -65,7 +68,7 @@ From `@toneflix/studio-controls`, also exported by `@toneflix/studio`. See [Tool
 | --- | --- |
 | `new StudioToolbar(container, options)` | `timeline`, `engine?`, `recorder?`, `plugins?` (in the exported mix), `items?`, `icons?`, `labels?`, `exportName?`, `actions?`, `onSave?`, `info?`, `mixer?`, `browser?`; `addAction()`, `removeAction()`, `showInfo()`, `refresh()`, `destroy()` |
 | `sessionInfo(timeline)` | The info dialog's default rows |
-| `new StudioMixer(container, options)` | `timeline`, `engine`, `plugins?`, `catalog?`, `pickPlugin?`, `icons?`, `labels?`, `maxVolume?` (2), `hidden?`, `docked?`; `show()`, `hide()`, `toggle()`, `visible`, `destroy()`; event `toggle` |
+| `new StudioMixer(container, options)` | `timeline`, `engine`, `plugins?`, `catalog?`, `pickPlugin?`, `icons?`, `labels?`, `maxVolume?` (2), `hidden?`, `docked?`, `buses?` (true), `busColors?`; `show()`, `hide()`, `toggle()`, `visible`, `setExpanded()`, `expanded`, `newBus(name?)`, `destroy()`; events `toggle`, `expand` |
 | `new StudioPianoRoll(container, options)` | `timeline`, `engine`, `snap?` ('1/16'), `beatWidth?` (64), `stepsForDrums?` (true), `onSource?`, `keys?`, `instrumentPanel?` (adds a Sound button), `icons?`, `labels?`, `hidden?`, `docked?`; `edit(clip \| null)`, `clip`, `setView('notes' \| 'steps')`, `playPreview()`, `stopPreview()`, `togglePreview()`, `previewing`, `select(indices)`, `selection`, `setSnap()`, `quantize()`, `useSample(pitch, file \| sound \| null)`, `show()`, `hide()`, `toggle()`, `visible`, `destroy()`; events `toggle`, `open`, `select`. See [Instruments and notes](../guide/instruments#piano-roll) |
 | `new StudioInstrumentPanel(options)` | `timeline`, `engine`, `instruments?` (picker choices, the built-in synth, drums and sampler by default), `trackMenu?` (true), `icons?`, `labels?`; `open(track)`, `close(track)`, `toggle(track)`, `isOpen(track)`, `openTracks`, `destroy()`; event `toggle`. See [Instrument settings](../guide/instruments#instrument-settings) |
 | `openFloatingWindow(document, options)` | The draggable window plugin editors and instrument settings open in: `title`, `close`, `icons?`, `onClose?`, `container?` (the element it opens and stays inside; the page by default); returns `element`, `body`, `raise()`, `fit()`, `close()` |
