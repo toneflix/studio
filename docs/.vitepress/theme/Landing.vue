@@ -30,7 +30,7 @@ const features = [
   },
   {
     title: 'Open by design',
-    text: 'MIT licensed, with plain data you can save anywhere. Swapping projects with desktop DAWs is on the roadmap.',
+    text: 'MIT licensed, with plain data you can save anywhere. Swap projects with REAPER, Bitwig Studio, Studio One, Cubase and Ableton Live, or send stems to any DAW.',
     icon: 'M15 7h3a5 5 0 0 1 0 10h-3m-6 0H6A5 5 0 0 1 6 7h3m-1 5h8',
   },
 ];
@@ -40,7 +40,14 @@ const uses = ['Music apps', 'Podcast editors', 'Classrooms', 'AI audio tools', '
 const roadmap = [
   { stage: 'Available', title: 'Edit, mix and play', text: 'Free clip editing, cached waveforms, one undo history, and playback with a mixer, automation, markers, tempo changes, live plugins, loops and a metronome.' },
   { stage: 'Available', title: 'Recording', text: 'Record over the mix onto any track, lined up with what was heard, with the waveform drawn as you record.' },
-  { stage: 'Available', title: 'DAW project exchange', text: 'Save a session as a REAPER project with all its audio, finish it in a desktop studio, and open it again.' },
+  { stage: 'Available', title: 'Instruments and plugins', text: 'Synth, drum kit and sampler tracks with a piano roll, step sequencer and MIDI keys, and Web Audio Module plugins on any track.' },
+  {
+    stage: 'Available',
+    title: 'DAW project exchange',
+    text: 'Save a session for REAPER, Bitwig Studio, Studio One or Cubase and open it again, open Ableton Live sets, and send stems and MIDI to Logic Pro, FL Studio or any DAW.',
+  },
+  { stage: 'Next', title: 'Live sync with desktop DAWs', text: 'Transport and tempo kept in step with a desktop DAW through MIDI clock or Ableton Link, and live two-way edits with REAPER.' },
+  { stage: 'Future', title: 'Any DAW, live, audio included', text: 'A Toneflix Studio plugin (VST3 and AU) inside Ableton Live, FL Studio or Logic Pro that streams audio and changes to the web studio.' },
 ];
 
 const copy = async () => {
@@ -613,6 +620,10 @@ studio.<span class="f">on</span>(<span class="s">'change'</span>, ({ state }) =&
 .stage-available .stage {
   background: rgb(47 208 127 / 14%);
   color: var(--tf-success);
+}
+.stage-future .stage {
+  background: rgb(139 124 255 / 14%);
+  color: #8b7cff;
 }
 .stage-next .stage {
   background: rgb(3 191 255 / 14%);
