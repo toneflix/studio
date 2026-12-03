@@ -1,5 +1,5 @@
 import { encodeWav, type AudioEngine } from '@toneflix/studio-audio';
-import { DEFAULT_APP, exportMidi, importMidi, openProject, saveProject, type AppIdentity, type OpenedProject, type ProjectFormat } from '@toneflix/studio-exchange';
+import { DEFAULT_APP, exportMidi, exportStems, importMidi, openProject, saveProject, type AppIdentity, type OpenedProject, type ProjectFormat } from '@toneflix/studio-exchange';
 import type { SnapTo } from '@toneflix/studio-core';
 import type { PluginRack } from '@toneflix/studio-plugins';
 import type { NoteRecorder, Recorder } from '@toneflix/studio-recorder';
@@ -16,7 +16,7 @@ import { injectControlStyles } from './styles.ts';
 /** A toolbar button, the File menu, the snap picker, the transport display, the output meter, or `'|'` for a divider. */
 export type ToolbarItem = Exclude<IconName, 'pause' | 'mute' | 'solo' | 'save' | 'close' | 'chevron' | 'plugin' | 'add' | 'expand' | 'collapse'> | 'file' | 'display' | 'meter' | '|';
 
-export type ToolbarLabels = Record<Exclude<ToolbarItem, '|'> | 'pause' | 'tempo' | 'timeSignature' | 'save' | 'close' | 'appProject' | 'reaperProject' | 'importMidi' | 'exportMidi', string>;
+export type ToolbarLabels = Record<Exclude<ToolbarItem, '|'> | 'pause' | 'tempo' | 'timeSignature' | 'save' | 'close' | 'appProject' | 'reaperProject' | 'importMidi' | 'exportMidi' | 'exportStems', string>;
 
 /** What hooks and custom actions get to work with. */
 export interface ToolbarContext {
@@ -171,6 +171,7 @@ export const DEFAULT_LABELS: ToolbarLabels = {
   reaperProject: 'Save as REAPER project (.zip), without plugins',
   importMidi: 'Import MIDI…',
   exportMidi: 'Export MIDI (.mid)',
+  exportStems: 'Export stems for any DAW (.zip)',
   save: 'Save',
   close: 'Close',
 };
@@ -548,6 +549,7 @@ export class StudioToolbar {
           ...(this.engine ? [{ label: this.labels.openProject, onSelect: () => this.openProject(button) }, ...this.saveItems(button)] : []),
           ...(this.timeline.tracksEditable ? [{ label: this.labels.importMidi, onSelect: () => this.importMidi(button) }] : []),
           ...(this.timeline.state.tracks.some((track) => track.instrument) ? [{ label: this.labels.exportMidi, onSelect: () => this.exportMidi() }] : []),
+          ...(this.engine && this.timeline.state.clips.length ? [{ label: this.labels.exportStems, onSelect: () => void this.busy(button, () => this.exportStems()) }] : []),
           { label: exportLabel, onSelect: () => void this.busy(button, () => (this.onSave ? this.onSave(this.context) : this.download())) },
         ],
         this.labels.file,
@@ -712,6 +714,20 @@ export class StudioToolbar {
   /** Download the instrument tracks as a .mid file. */
   private exportMidi() {
     const { blob, fileName } = exportMidi(this.timeline, { name: this.project.projectName });
+    const link = this.doc.createElement('a');
+
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  /** Download every track as its own WAV file, lined up from the start, with the MIDI and tempo map. */
+  private async exportStems() {
+    if (!this.engine) return;
+
+    const { app, projectName } = this.project;
+    const { blob, fileName } = await exportStems(this.timeline, this.engine, { name: projectName, plugins: this.plugins, app });
     const link = this.doc.createElement('a');
 
     link.href = URL.createObjectURL(blob);

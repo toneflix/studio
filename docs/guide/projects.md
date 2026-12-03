@@ -15,6 +15,7 @@ The toolbar's **File** menu has:
 
 - **Open project…**, which takes either format back: an app project, a zip with an `.rpp` and its audio, or an `.rpp` picked together with its audio files.
 - **Save as {app} project** and **Save as REAPER project**, which download the file.
+- **Export stems for any DAW (.zip)**, described [below](#stems-for-any-daw).
 - **Export mix (WAV)**.
 
 The `openProject` and `saveProject` items put the same actions on buttons of their own; with more than one format, the save button asks which.
@@ -77,6 +78,22 @@ const { state, bpm, meter, mixer, files, notes } = fromReaper(rpp);
 `saveAppProject` and `saveReaperProject` save one format each, and `openReaperProject` opens REAPER projects only. An app project is a zip with `project.json` (a `ProjectManifest`) beside an `audio` folder of WAV files.
 
 `toReaper` names each source's file `audio/<source>.wav` unless you pass `file: (source) => path`. `fromReaper` gives every audio file a source id made from its file name, and `files` maps those ids to the paths in the project. `zip(entries)` and `unzip(bytes)` are there too, for packing your own bundles.
+
+## Stems for any DAW
+
+Logic Pro, FL Studio, Ableton Live and the rest can't open these projects, but every one of them takes stems. **Export stems for any DAW (.zip)** in the File menu renders each track with clips as its own 24-bit WAV file, all from the start of the song to its end, so they line up when they are dropped at the start of the first bar. Each stem keeps its track's volume, pan, automation and plugins, and the buses it plays or sends into, such as a reverb return; master plugins stay off. The zip also has the instrument tracks as a MIDI file, to play them on the DAW's own instruments, and a `Read me.txt` with the tempo, meter, tempo changes and markers, with times and bars.
+
+```ts
+import { exportStems } from '@toneflix/studio';
+
+const { blob, fileName } = await exportStems(timeline, engine, {
+  name: 'My song',
+  plugins,
+  tracks: ['vox', 'bass'], // every track with clips when left out
+  bitDepth: 24,
+  onProgress: (done, total) => (bar.value = done / total),
+});
+```
 
 ## MIDI files
 
