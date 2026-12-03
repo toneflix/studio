@@ -1,7 +1,7 @@
 {
   "name": "@toneflix/studio-sync",
   "version": "0.7.0",
-  "description": "Live sync for Toneflix Studio: keep playback and tempo in step with desktop DAWs and hardware through MIDI clock.",
+  "description": "Live sync for Toneflix Studio: keep playback and tempo in step with desktop DAWs and hardware through MIDI clock and Ableton Link.",
   "license": "MIT",
   "author": "Toneflix <code@toneflix.com.ng>",
   "repository": {

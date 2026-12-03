@@ -1,6 +1,6 @@
 # Sync with DAWs
 
-Toneflix Studio can play in step with the music software and gear a musician already has. `StudioSync` from `@toneflix/studio-sync` holds every kind of sync in one place, and the toolbar's sync button opens a dialog to set it up.
+Toneflix Studio can play in step with the music software and gear a musician already has: over MIDI clock, in an Ableton Link session, and (through a small bridge app) with REAPER. `StudioSync` from `@toneflix/studio-sync` holds every kind of sync in one place, and the toolbar's sync button opens a dialog to set it up.
 
 ```ts
 import { AudioEngine, StudioSync, StudioTimeline, StudioToolbar } from '@toneflix/studio';
@@ -63,3 +63,52 @@ follow.destroy();
 ### Starting in step
 
 `AudioEngine.play(from, { at })` starts playback with `from` heard at a given context time, and `engine.clock` tells where the current run of playback began. Sync code uses both to line playback up with another clock; your own code can too.
+
+## The bridge app
+
+A web page can't reach Ableton Link or REAPER on its own: Link talks over the local network with UDP, and REAPER only scripts itself. The Toneflix Studio bridge is a small Node.js app that runs on the musician's computer and links the studio page to both over a WebSocket on `ws://127.0.0.1:47160`.
+
+```sh
+# With Ableton Link (abletonlink builds Link's C++ library on install)
+npm install -g @toneflix/studio-bridge abletonlink
+toneflix-bridge
+
+# Or without installing
+npx -p @toneflix/studio-bridge -p abletonlink toneflix-bridge
+```
+
+The bridge listens only on this computer, and only pages served from `localhost`, `127.0.0.1` and the Toneflix Studio docs may connect. Let your own app's pages in with `--origin`:
+
+```sh
+toneflix-bridge --origin https://studio.example.com
+```
+
+Other options: `--port` to listen elsewhere (pass the same `url` to the studio), and `--help`.
+
+The `abletonlink` package is not bundled with the bridge, because Ableton's Link library is licensed under the GPL-2.0. Install it next to the bridge to use Link; without it, the bridge runs and says Link is off.
+
+## Ableton Link
+
+[Link](https://www.ableton.com/link/) keeps tempo, beats and bars in step between apps on the same network: Ableton Live, Bitwig Studio, Traktor, Reason, Serato, Max, and many iOS and Android music apps. Unlike MIDI clock, nobody leads: any app can change the tempo and the others follow.
+
+Join from the sync dialog, or in code:
+
+```ts
+sync.setLink(true);
+sync.on('change', () => console.log(sync.linkState)); // { bpm, beat, phase, quantum, playing, peers }
+```
+
+What is shared:
+
+- **Tempo, both ways.** The session's tempo is set on the grid (through `setTempo`), and changing the studio's tempo changes the session's.
+- **Bars.** Playback lines its bars up with the session's phase, checked twice a second and corrected when it is more than 20 ms out. The quantum, the beats bars line up on, is the grid's bar length.
+- **Play and stop**, with Start Stop Sync on in the other apps. When the session starts, the studio starts from the bar the playhead is in, on the session's next bar line; pressing play or stop in the studio starts or stops the session.
+
+`LinkSync` does the same work for your own UI, given a `BridgeClient`:
+
+```ts
+import { BridgeClient, LinkSync } from '@toneflix/studio-sync';
+
+const bridge = new BridgeClient({ url: 'ws://127.0.0.1:47160' });
+const link = new LinkSync(engine, bridge, { setTempo: (bpm) => timeline.setGrid({ bpm }) });
+```

@@ -14,6 +14,19 @@ export interface SyncLabels {
   off: string;
   following: string;
   waiting: string;
+  link: string;
+  linkHint: string;
+  join: string;
+  leave: string;
+  bridgeWaiting: string;
+  linkMissing: string;
+  linkJoining: string;
+  linkSession: string;
+  linkAlone: string;
+  oneApp: string;
+  apps: string;
+  playing: string;
+  stopped: string;
 }
 
 export const DEFAULT_SYNC_LABELS: SyncLabels = {
@@ -29,6 +42,19 @@ export const DEFAULT_SYNC_LABELS: SyncLabels = {
   off: 'Off',
   following: 'Following at {bpm} BPM',
   waiting: 'Waiting for clock…',
+  link: 'Ableton Link',
+  linkHint: 'Share tempo, bars and play with Live, Bitwig, Traktor and other Link apps on this network. Needs the Toneflix Studio bridge app running on this computer.',
+  join: 'Join Link',
+  leave: 'Leave Link',
+  bridgeWaiting: 'Looking for the bridge on this computer…',
+  linkMissing: 'The bridge is running without Link: {reason}',
+  linkJoining: 'Joining the Link session…',
+  linkSession: '{bpm} BPM · {peers} · {state}',
+  linkAlone: 'No other Link apps yet',
+  oneApp: '1 other app',
+  apps: '{n} other apps',
+  playing: 'playing',
+  stopped: 'stopped',
 };
 
 export interface SyncDialogOptions {
@@ -99,6 +125,36 @@ export const createSyncDialog = (doc: Document, sync: StudioSync, options: SyncD
   /** A redraw put off while a picker had focus */
   let pending = false;
 
+  const linkSection = () => {
+    const section = el('section', 'tfs-sync-section');
+    const toggle = el('button', 'tfs-sync-button', sync.linkEnabled ? labels.leave : labels.join);
+
+    toggle.type = 'button';
+    toggle.setAttribute('aria-pressed', String(sync.linkEnabled));
+    toggle.addEventListener('click', () => sync.setLink(!sync.linkEnabled));
+    section.append(el('h3', undefined, labels.link), el('p', 'tfs-sync-hint', labels.linkHint), toggle);
+
+    if (!sync.linkEnabled) return section;
+
+    const bridge = sync.bridge;
+    const state = sync.linkState;
+    const status = el('p', 'tfs-sync-status');
+
+    if (bridge.status !== 'open') status.textContent = labels.bridgeWaiting;
+    else if (!bridge.offers('link')) status.textContent = labels.linkMissing.replace('{reason}', bridge.unavailable('link') ?? '');
+    else if (!state) status.textContent = labels.linkJoining;
+    else {
+      const peers = !state.peers ? labels.linkAlone : state.peers === 1 ? labels.oneApp : labels.apps.replace('{n}', String(state.peers));
+
+      status.textContent = labels.linkSession.replace('{bpm}', state.bpm.toFixed(1)).replace('{peers}', peers).replace('{state}', state.playing ? labels.playing : labels.stopped);
+      status.dataset.state = 'on';
+    }
+
+    section.append(status);
+
+    return section;
+  };
+
   const update = () => {
     if (!dialog.open) return;
 
@@ -106,7 +162,7 @@ export const createSyncDialog = (doc: Document, sync: StudioSync, options: SyncD
     pending = dialog.contains(doc.activeElement) && doc.activeElement?.tagName === 'SELECT';
     if (pending) return;
 
-    body.replaceChildren(midiSection());
+    body.replaceChildren(midiSection(), linkSection());
   };
 
   dialog.className = 'tfs-dialog tfs-sync';
