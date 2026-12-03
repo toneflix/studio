@@ -6,7 +6,11 @@ Toneflix Studio can play in step with the music software and gear a musician alr
 import { AudioEngine, StudioSync, StudioTimeline, StudioToolbar } from '@toneflix/studio';
 
 const sync = new StudioSync(engine, {
-  // A followed clock's tempo goes to the timeline and the engine
+  // Live REAPER sync edits this timeline; leave it out to keep REAPER sync off
+  timeline,
+  // Audio that comes from REAPER, for example to draw its waveform
+  onSource: (id, buffer) => drawWaveform(id, buffer),
+  // A followed tempo goes to the timeline and the engine
   setTempo: (bpm) => {
     timeline.setGrid({ bpm });
     engine.metronome.grid.set({ bpm });
@@ -112,3 +116,45 @@ import { BridgeClient, LinkSync } from '@toneflix/studio-sync';
 const bridge = new BridgeClient({ url: 'ws://127.0.0.1:47160' });
 const link = new LinkSync(engine, bridge, { setTempo: (bpm) => timeline.setGrid({ bpm }) });
 ```
+
+## Live REAPER sync
+
+With REAPER, sync goes further than the clock: the session and the project open in REAPER stay in step while both are edited. REAPER is fully scriptable, so the bridge comes with a ReaScript that runs inside it.
+
+What goes both ways, as it changes:
+
+- **Tracks:** name, colour, mute, solo, volume, pan, and volume and pan automation.
+- **Audio clips (REAPER items):** track, position, length, offset into the file, gain and fades.
+- **Audio:** the studio's audio is saved as WAV files in the sync folder for REAPER to play, and audio recorded or imported in REAPER is read back into the studio, waveform and all.
+- **Play, stop and the play position**, and the tempo.
+
+Instrument tracks and note clips stay in the studio, and REAPER's MIDI items and FX stay in REAPER.
+
+### Set it up
+
+1. Start the bridge (see above) and copy the script into REAPER's Scripts folder:
+
+   ```sh
+   toneflix-bridge install-reaper
+   ```
+
+2. In REAPER, open **Actions > Show action list**, choose **New action > Load ReaScript…**, and pick `Scripts/Toneflix Studio/toneflix-sync.lua`. Run it; it keeps running in the background (run it again to stop). Give it a toolbar button to see whether it is on.
+3. In the studio, open the sync dialog and press **Sync with REAPER**, or call `sync.setReaper(true)`.
+
+On connecting, the two sides merge: the studio's audio tracks appear in REAPER and REAPER's tracks appear in the studio. After that, each side applies only what changed on the other since it last heard from it, field by field, and removes only what the other side once had and took away. Edits made at the same moment on both sides don't undo each other. Changes from REAPER land in the studio's undo history as "Edit in REAPER", and changes from the studio land in REAPER's as "Toneflix Studio sync".
+
+The bridge and the script pass messages through files in `toneflix-sync` inside REAPER's resource folder. For a portable REAPER install, pass its folder to the bridge with `--reaper-dir`. The bridge serves pages only the audio files REAPER's project uses.
+
+### In code
+
+`ReaperSync` does the same work for your own UI:
+
+```ts
+import { BridgeClient, ReaperSync } from '@toneflix/studio-sync';
+
+const reaper = new ReaperSync(timeline, engine, new BridgeClient(), { onSource: drawWaveform });
+
+reaper.on('change', ({ connected }) => console.log(connected ? `In step with ${reaper.project}` : 'Waiting for REAPER'));
+```
+
+`reaperStateOf` and `applyReaperState` are the pure halves: what a session looks like to REAPER, and how a project from REAPER is merged into a session.
