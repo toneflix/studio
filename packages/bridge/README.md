@@ -9,6 +9,8 @@ toneflix-bridge
 
 Or run it without installing: `npx -p @toneflix/studio-bridge -p abletonlink toneflix-bridge`.
 
+Musicians who'd rather not use a terminal can install the Toneflix Studio Bridge tray app from the [releases page](https://github.com/toneflix/studio/releases) instead. It runs this bridge with Link built in and starts with the computer.
+
 For live REAPER sync, copy the script into REAPER and load it from the Actions list (Load ReaScript):
 
 ```sh

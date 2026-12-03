@@ -1,13 +1,11 @@
 #!/usr/bin/env node
-import { copyFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { BRIDGE_PORT } from '@toneflix/studio-sync';
 import { Bridge } from './bridge.ts';
 import { LinkModule } from './link.ts';
-import { ReaperModule, reaperResourcePath } from './reaper.ts';
+import { installReaperScript, ReaperModule, reaperResourcePath } from './reaper.ts';
 
 const HELP = `Toneflix Studio bridge: links the web studio to Ableton Link and REAPER on this computer.
 
@@ -43,12 +41,9 @@ if (values.help) {
 const resources = values['reaper-dir'] ?? reaperResourcePath();
 
 if (positionals[0] === 'install-reaper') {
-  const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'reaper', 'toneflix-sync.lua');
-  const folder = join(resources, 'Scripts', 'Toneflix Studio');
+  const target = installReaperScript(resources);
 
-  mkdirSync(folder, { recursive: true });
-  copyFileSync(script, join(folder, 'toneflix-sync.lua'));
-  console.log(`Copied the sync script to ${join(folder, 'toneflix-sync.lua')}.
+  console.log(`Copied the sync script to ${target}.
 In REAPER, open Actions > Show action list > New action > Load ReaScript, and pick it.`);
   process.exit(0);
 }

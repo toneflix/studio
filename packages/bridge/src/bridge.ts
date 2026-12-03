@@ -116,6 +116,11 @@ export class Bridge {
     });
   }
 
+  /** How many studio pages are connected. */
+  get clients() {
+    return this.server.clients.size;
+  }
+
   async close() {
     for (const module of this.modules) await module.close();
     for (const socket of this.server.clients) socket.terminate();

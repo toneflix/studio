@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { FromBridge, ReaperState, ToBridge } from '@toneflix/studio-sync';
 import type { BridgeModule, BridgePeer } from './bridge.ts';
 
@@ -11,6 +12,20 @@ export const reaperResourcePath = (platform = process.platform, env = process.en
   if (platform === 'win32') return join(env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'REAPER');
 
   return join(env.XDG_CONFIG_HOME ?? join(home, '.config'), 'REAPER');
+};
+
+/** The sync script that runs inside REAPER, as shipped with this package. */
+export const REAPER_SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', 'reaper', 'toneflix-sync.lua');
+
+/** Copies the sync script into REAPER's Scripts folder and returns where it went. */
+export const installReaperScript = (resources = reaperResourcePath(), script = REAPER_SCRIPT) => {
+  const folder = join(resources, 'Scripts', 'Toneflix Studio');
+  const target = join(folder, 'toneflix-sync.lua');
+
+  mkdirSync(folder, { recursive: true });
+  copyFileSync(script, target);
+
+  return target;
 };
 
 export interface ReaperModuleOptions {
@@ -59,6 +74,11 @@ export class ReaperModule implements BridgeModule {
     this.timer = setInterval(() => this.poll(), options.interval ?? 25);
   }
 
+  /** Whether the script runs in REAPER, its project, and how many pages sync with it. */
+  get status() {
+    return { connected: this.connected, project: this.project, pages: this.peers.size };
+  }
+
   receive(peer: BridgePeer, message: ToBridge) {
     switch (message.type) {
       case 'reaper:enable':
@@ -66,7 +86,7 @@ export class ReaperModule implements BridgeModule {
 
         if (!this.peers.size) this.toScript({ type: 'reaper:hello' });
         this.peers.add(peer);
-        peer.send(this.status());
+        peer.send(this.statusMessage());
         if (this.connected && this.state) peer.send({ type: 'reaper:state', state: this.state });
 
         return true;
@@ -133,7 +153,7 @@ export class ReaperModule implements BridgeModule {
     }
   }
 
-  private status(started = false): FromBridge {
+  private statusMessage(started = false): FromBridge {
     return { type: 'reaper:status', connected: this.connected, project: this.project, ...(started && { started }) };
   }
 
@@ -155,7 +175,7 @@ export class ReaperModule implements BridgeModule {
 
     this.connected = alive;
     if (!alive) this.state = null;
-    for (const peer of this.peers) peer.send(this.status(started));
+    for (const peer of this.peers) peer.send(this.statusMessage(started));
   }
 
   /** Messages the script left, oldest first; each is read once. */
