@@ -223,6 +223,9 @@ importers:
       '@toneflix/studio-recorder':
         specifier: workspace:^
         version: link:../recorder
+      '@toneflix/studio-sync':
+        specifier: workspace:^
+        version: link:../sync
       '@toneflix/studio-timeline':
         specifier: workspace:^
         version: link:../timeline
@@ -282,6 +285,9 @@ importers:
       '@toneflix/studio-recorder':
         specifier: workspace:^
         version: link:../recorder
+      '@toneflix/studio-sync':
+        specifier: workspace:^
+        version: link:../sync
       '@toneflix/studio-timeline':
         specifier: workspace:^
         version: link:../timeline
@@ -291,6 +297,15 @@ importers:
       '@toneflix/studio-waveforms':
         specifier: workspace:^
         version: link:../waveforms
+
+  packages/sync:
+    dependencies:
+      '@toneflix/studio-audio':
+        specifier: workspace:^
+        version: link:../audio
+      '@toneflix/studio-core':
+        specifier: workspace:^
+        version: link:../core
 
   packages/timeline:
     dependencies:

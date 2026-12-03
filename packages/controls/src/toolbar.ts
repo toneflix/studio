@@ -2,6 +2,7 @@ import { encodeWav, type AudioEngine } from '@toneflix/studio-audio';
 import { DEFAULT_APP, exportMidi, importMidi, openProject, saveProject, type AppIdentity, type OpenedProject, type ProjectFormat } from '@toneflix/studio-exchange';
 import type { SnapTo } from '@toneflix/studio-core';
 import type { PluginRack } from '@toneflix/studio-plugins';
+import type { StudioSync } from '@toneflix/studio-sync';
 import type { NoteRecorder, Recorder } from '@toneflix/studio-recorder';
 import { openMenu, resolveContainer, type ContainerTarget, type MenuItem, type StudioTimeline } from '@toneflix/studio-timeline';
 import { createDisplay } from './display.ts';
@@ -12,6 +13,7 @@ import type { StudioBrowser } from './browser.ts';
 import type { StudioKeys } from './keys.ts';
 import type { StudioMixer } from './mixer-view.ts';
 import { injectControlStyles } from './styles.ts';
+import { createSyncDialog, type SyncLabels } from './sync-dialog.ts';
 
 /** A toolbar button, the File menu, the snap picker, the transport display, the output meter, or `'|'` for a divider. */
 export type ToolbarItem = Exclude<IconName, 'pause' | 'mute' | 'solo' | 'save' | 'close' | 'chevron' | 'plugin' | 'add' | 'expand' | 'collapse'> | 'file' | 'display' | 'meter' | '|';
@@ -78,6 +80,10 @@ export interface ToolbarOptions {
   mixer?: StudioMixer;
   /** A browser for the browser button to show and hide; the button is left out without one */
   browser?: StudioBrowser;
+  /** Sync with other music software and gear, set up from the sync button's dialog; the button is left out without it */
+  sync?: StudioSync;
+  /** Text of the sync dialog */
+  syncLabels?: Partial<SyncLabels>;
   /** Rows for the info dialog; gets the default rows to extend or replace */
   info?: (rows: InfoRow[], context: ToolbarContext) => InfoRow[];
   /** The app saving projects: names its own project format, and is written into every project */
@@ -134,6 +140,7 @@ export const DEFAULT_TOOLBAR: ToolbarItem[] = [
   'snap',
   '|',
   'mixer',
+  'sync',
   'meter',
   'info',
 ];
@@ -164,6 +171,7 @@ export const DEFAULT_LABELS: ToolbarLabels = {
   mixer: 'Mixer',
   keys: 'Keys',
   browser: 'Browser: sounds and plugins',
+  sync: 'Sync with other apps and gear',
   file: 'File',
   saveProject: 'Save project',
   openProject: 'Open project…',
@@ -203,6 +211,9 @@ export class StudioToolbar {
   private readonly infoRows?: ToolbarOptions['info'];
   private readonly mixer?: StudioMixer;
   private readonly browser?: StudioBrowser;
+  private readonly sync?: StudioSync;
+  private readonly syncLabels?: Partial<SyncLabels>;
+  private syncDialog?: ReturnType<typeof createSyncDialog>;
   private readonly plugins?: PluginRack;
   private readonly recorder?: Recorder;
   private readonly notes?: NoteRecorder;
@@ -232,6 +243,8 @@ export class StudioToolbar {
     this.infoRows = options.info;
     this.mixer = options.mixer;
     this.browser = options.browser;
+    this.sync = options.sync;
+    this.syncLabels = options.syncLabels;
     this.plugins = options.plugins;
     this.recorder = options.engine ? options.recorder : undefined;
     this.notes = options.engine ? options.notes : undefined;
@@ -245,7 +258,7 @@ export class StudioToolbar {
     const items = (options.items ?? DEFAULT_TOOLBAR).filter(
       (item) =>
         actions.has(item) ||
-        (item === 'mixer' ? !!this.mixer : item === 'keys' ? !!this.keys : item === 'browser' ? !!this.browser : item === 'record' ? !!(this.recorder || this.notes) : this.engine || !AUDIO.includes(item as ToolbarItem) || ((item === 'export' || item === 'file') && this.onSave)),
+        (item === 'mixer' ? !!this.mixer : item === 'keys' ? !!this.keys : item === 'browser' ? !!this.browser : item === 'sync' ? !!this.sync : item === 'record' ? !!(this.recorder || this.notes) : this.engine || !AUDIO.includes(item as ToolbarItem) || ((item === 'export' || item === 'file') && this.onSave)),
     );
 
     for (const [i, item] of items.entries()) {
@@ -342,6 +355,14 @@ export class StudioToolbar {
     this.infoDialog.open();
   }
 
+  /** Open the sync dialog; needs the `sync` option. */
+  showSync() {
+    if (!this.sync) return;
+
+    this.syncDialog ??= createSyncDialog(this.doc, this.sync, { labels: { close: this.labels.close, ...this.syncLabels }, icons: this.icons });
+    this.syncDialog.open();
+  }
+
   /** Bring button states up to date; called on its own after timeline and engine events. */
   refresh() {
     const { timeline, engine } = this;
@@ -358,6 +379,7 @@ export class StudioToolbar {
     set('mixer', (b) => b.setAttribute('aria-pressed', String(!!this.mixer?.visible)));
     set('browser', (b) => b.setAttribute('aria-pressed', String(!!this.browser?.visible)));
     set('keys', (b) => b.setAttribute('aria-pressed', String(!!this.keys?.visible)));
+    set('sync', (b) => b.setAttribute('aria-pressed', String(!!this.sync?.active)));
     set('record', (b) => {
       b.setAttribute('aria-pressed', String(!!this.recorder?.isRecording || !!this.notes?.isRecording));
       b.disabled = !timeline.state.tracks.length;
@@ -387,6 +409,7 @@ export class StudioToolbar {
     for (const off of this.unsubscribe) off();
 
     this.infoDialog?.destroy();
+    this.syncDialog?.destroy();
     this.root.remove();
   }
 
@@ -453,6 +476,9 @@ export class StudioToolbar {
         break;
       case 'keys':
         this.keys?.toggle();
+        break;
+      case 'sync':
+        this.showSync();
         break;
     }
 
@@ -844,6 +870,7 @@ export class StudioToolbar {
     if (this.mixer) this.unsubscribe.push(this.mixer.on('toggle', refresh));
     if (this.browser) this.unsubscribe.push(this.browser.on('toggle', refresh));
     if (this.keys) this.unsubscribe.push(this.keys.on('toggle', refresh));
+    if (this.sync) this.unsubscribe.push(this.sync.on('change', refresh));
     if (this.notes) {
       for (const event of ['start', 'stop'] as const) this.unsubscribe.push(this.notes.on(event, refresh));
     }

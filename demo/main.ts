@@ -22,6 +22,7 @@ import {
   StudioKeys,
   StudioMixer,
   StudioPianoRoll,
+  StudioSync,
   StudioTimeline,
   StudioToolbar,
   trackStrip,
@@ -75,6 +76,13 @@ const browser = new StudioBrowser('#timeline', {
     communityWamSource(),
   ],
 });
+// MIDI clock in and out from the sync button; a followed tempo goes to the timeline too
+const sync = new StudioSync(engine, {
+  setTempo: (bpm) => {
+    timeline.setGrid({ bpm });
+    engine.metronome.grid.set({ bpm });
+  },
+});
 const toolbar = new StudioToolbar('#toolbar', {
   timeline,
   engine,
@@ -84,6 +92,7 @@ const toolbar = new StudioToolbar('#toolbar', {
   recorder,
   notes,
   plugins,
+  sync,
   app: { name: 'Toneflix Studio', id: 'toneflix-studio-demo', version: '0.4', description: 'Demo session', copyright: '© Toneflix', extension: 'tfstudio' },
   onProjectSource: (id, buffer) => void waveforms.get(`project:${id}:${buffer.length}`, () => buffer).then((peaks) => timeline.setSource({ id }, peaks)),
   onProjectOpen: ({ missing }) => missing.length && console.warn('Audio not found:', missing),
@@ -95,4 +104,4 @@ linkPlayback(timeline, engine);
 linkRecorder(timeline, recorder, { waveforms });
 linkNoteRecorder(timeline, notes);
 
-Object.assign(window, { timeline, engine, mixer, pianoRoll, instruments, keys, notes, browser, recorder, plugins, toolbar, StudioToolbar });
+Object.assign(window, { timeline, engine, mixer, pianoRoll, instruments, keys, notes, browser, recorder, plugins, toolbar, sync, StudioToolbar });
