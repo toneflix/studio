@@ -203,7 +203,7 @@ Drag a knob up or down, or use the arrow keys, to hear the change at once; letti
 
 `INSTRUMENT_PARAMS` and `INSTRUMENT_DEFAULTS` from `@toneflix/studio-audio` describe the same settings, to build controls of your own.
 
-Saving as a REAPER project turns note clips into MIDI items, as [Project files and REAPER](./projects) explains.
+Saving as a REAPER project turns note clips into MIDI items, and a DAWproject keeps them as note clips, as [Project files and other DAWs](./projects) explains.
 
 ## WAM instruments
 
