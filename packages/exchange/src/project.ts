@@ -2,6 +2,7 @@ import { encodeWav, type AudioEngine, type ChannelSettings } from '@toneflix/stu
 import { sourcesInUse, type TimelineState } from '@toneflix/studio-core';
 import type { PluginRack, RackSnapshot } from '@toneflix/studio-plugins';
 import type { StudioTimeline } from '@toneflix/studio-timeline';
+import { fromDawProject, toDawProject } from './dawproject.ts';
 import { fromReaper, toReaper } from './rpp.ts';
 import { unzip, zip, type ZipEntry } from './zip.ts';
 
@@ -20,8 +21,11 @@ export interface AppIdentity {
   extension?: string;
 }
 
-/** `app` is the app's own format, which keeps plugins; `reaper` opens in REAPER, without them. */
-export type ProjectFormat = 'app' | 'reaper';
+/**
+ * `app` is the app's own format, which keeps plugins; `reaper` opens in REAPER and
+ * `dawproject` in Bitwig Studio, Studio One and Cubase, both without them.
+ */
+export type ProjectFormat = 'app' | 'reaper' | 'dawproject';
 
 export const DEFAULT_APP: Required<Pick<AppIdentity, 'name' | 'id' | 'extension'>> = { name: 'Toneflix Studio', id: 'toneflix-studio', extension: 'tfstudio' };
 
@@ -70,8 +74,10 @@ export interface OpenedProject {
   app?: AppIdentity;
   /** The project's own name, for app projects */
   name?: string;
-  /** REAPER's project notes */
+  /** REAPER's project notes, or a DAWproject's comment */
   notes?: string;
+  /** The app that wrote a DAWproject */
+  application?: string;
 }
 
 /** A file name that is safe on every system. */
@@ -129,6 +135,41 @@ export const saveReaperProject = async (timeline: StudioTimeline, engine: AudioE
 };
 
 /**
+ * Pack the session as a DAWproject (.dawproject), the open format Bitwig Studio,
+ * Studio One and Cubase open: `project.xml`, `metadata.xml` and every source the
+ * clips use as a WAV file. Buses, outputs and sends come along; plugins and clip
+ * gain stay out, since the format can't carry them.
+ */
+export const saveDawProject = async (timeline: StudioTimeline, engine: AudioEngine, options: SaveProjectOptions = {}) => {
+  const app: AppIdentity = options.app ?? DEFAULT_APP;
+  const { files, entries } = audioEntries(timeline, engine, false);
+
+  const { project, metadata } = toDawProject(timeline.state, {
+    bpm: timeline.grid.bpm,
+    meter: timeline.grid.meter,
+    mixer: engine.mixer.snapshot(),
+    file: (source) => files.get(source) ?? `audio/${safe(source)}.wav`,
+    audio: (source) => {
+      const buffer = engine.getBuffer(source);
+
+      return buffer && { channels: buffer.numberOfChannels, sampleRate: buffer.sampleRate, duration: buffer.duration };
+    },
+    colorOf: (track) => timeline.colorOf(track),
+    application: { name: app.name, ...(app.version && { version: app.version }) },
+    metadata: {
+      title: options.name ?? app.name,
+      comment: `Made with ${describe(app)}`,
+      ...(app.copyright && { copyright: app.copyright }),
+      ...(app.url && { website: app.url }),
+    },
+  });
+
+  entries.unshift({ name: 'project.xml', data: new TextEncoder().encode(project) }, { name: 'metadata.xml', data: new TextEncoder().encode(metadata) });
+
+  return archive(entries);
+};
+
+/**
  * Pack the session in the app's own format: a zip with `project.json` and every
  * source as a WAV file. It keeps everything the session has, plugins included.
  */
@@ -162,6 +203,7 @@ export const saveProject = async (format: ProjectFormat, timeline: StudioTimelin
   const name = safe(options.name ?? app.name);
 
   if (format === 'reaper') return { blob: await saveReaperProject(timeline, engine, options), fileName: `${name}.zip` };
+  if (format === 'dawproject') return { blob: await saveDawProject(timeline, engine, options), fileName: `${name}.dawproject` };
 
   return { blob: await saveAppProject(timeline, engine, options), fileName: `${name}.${app.extension ?? DEFAULT_APP.extension}` };
 };
@@ -229,19 +271,52 @@ const apply = (timeline: StudioTimeline, engine: AudioEngine, project: { bpm: nu
   engine.load(project.state);
 };
 
-const reaperFrom = async (entries: ZipEntry[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions): Promise<OpenedProject> => {
-  const rpp = entries.find((entry) => entry.name.toLowerCase().endsWith('.rpp'));
-  if (!rpp) throw new Error('No REAPER project (.rpp) found');
+type Imported = ReturnType<typeof fromReaper> | ReturnType<typeof fromDawProject>;
 
-  const project = fromReaper(new TextDecoder().decode(rpp.data));
+/** Load a project read from another DAW: its audio, mixer and clips, with no plugins. */
+const openImported = async (format: ProjectFormat, project: Imported, entries: ZipEntry[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions): Promise<OpenedProject> => {
   const missing = await loadAudio(entries, project.files, timeline, engine, options);
 
   engine.mixer.restore(project.mixer);
   apply(timeline, engine, project);
   await options.plugins?.restore({ master: [], tracks: {} });
 
-  return { format: 'reaper', missing, ...(project.notes && { notes: project.notes }) };
+  return {
+    format,
+    missing,
+    ...(project.notes && { notes: project.notes }),
+    ...('application' in project && project.application && { application: project.application }),
+  };
 };
+
+const text = (entry: ZipEntry) => new TextDecoder().decode(entry.data);
+
+const reaperFrom = async (entries: ZipEntry[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions) => {
+  const rpp = entries.find((entry) => entry.name.toLowerCase().endsWith('.rpp'));
+  if (!rpp) throw new Error('No REAPER project (.rpp) found');
+
+  return openImported('reaper', fromReaper(text(rpp)), entries, timeline, engine, options);
+};
+
+/** The archive's `project.xml` when it is a DAWproject's. */
+const dawProjectEntry = (entries: ZipEntry[]) => entries.find((entry) => entry.name.split('/').pop() === 'project.xml' && /<Project[\s>]/.test(text(entry)));
+
+const dawProjectFrom = async (entries: ZipEntry[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions) => {
+  const project = dawProjectEntry(entries);
+  if (!project) throw new Error('No DAWproject (project.xml) found');
+
+  const metadata = entries.find((entry) => entry.name.split('/').pop() === 'metadata.xml');
+
+  return openImported('dawproject', fromDawProject(text(project), metadata && text(metadata)), entries, timeline, engine, options);
+};
+
+/**
+ * Open a DAWproject (.dawproject) from Bitwig Studio, Studio One, Cubase or any app
+ * that writes one. Replaces what is loaded, sets the tempo, meter, mixer and buses,
+ * and returns the audio files it could not find or decode.
+ */
+export const openDawProject = async (input: Blob | readonly File[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions = {}) =>
+  dawProjectFrom(await filesOf(input), timeline, engine, options);
 
 /**
  * Open a REAPER project into the timeline and engine: a zip with the .rpp and its
@@ -252,16 +327,16 @@ export const openReaperProject = async (input: Blob | readonly File[], timeline:
   reaperFrom(await filesOf(input), timeline, engine, options);
 
 /**
- * Open a project saved in either format: an app project, or a REAPER project as a zip,
- * an .rpp with its audio files, or a project folder. Replaces what is loaded, plugins
- * included when a rack is given and the project has them.
+ * Open a project in any format: an app project, a DAWproject, or a REAPER project as
+ * a zip, an .rpp with its audio files, or a project folder. Replaces what is loaded,
+ * plugins included when a rack is given and the project has them.
  */
 export const openProject = async (input: Blob | readonly File[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions = {}): Promise<OpenedProject> => {
   const entries = await filesOf(input);
   const json = entries.find((entry) => entry.name.split('/').pop() === 'project.json');
   const manifest = json && (JSON.parse(new TextDecoder().decode(json.data)) as Partial<ProjectManifest>);
 
-  if (manifest?.format !== PROJECT_FORMAT) return reaperFrom(entries, timeline, engine, options);
+  if (manifest?.format !== PROJECT_FORMAT) return dawProjectEntry(entries) ? dawProjectFrom(entries, timeline, engine, options) : reaperFrom(entries, timeline, engine, options);
 
   const missing = await loadAudio(entries, manifest.files ?? {}, timeline, engine, options);
 

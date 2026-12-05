@@ -1,20 +1,21 @@
-# Project files and REAPER
+# Project files and other DAWs
 
-`@toneflix/studio-exchange` saves a whole session, audio included, and opens it again. It has two formats:
+`@toneflix/studio-exchange` saves a whole session, audio included, and opens it again. It has three formats:
 
 | Format | File | Plugins | Opens in |
 | --- | --- | --- | --- |
 | Your app's own | `.tfstudio`, or the extension you choose | Kept, with their settings | Your app, or any app built on Toneflix Studio |
 | REAPER | `.zip` with an `.rpp` and the audio | Left out | [REAPER](https://www.reaper.fm), on Windows, macOS and Linux, and back in your app |
+| DAWproject | `.dawproject` with the audio inside | Left out | [Bitwig Studio](https://www.bitwig.com), [Studio One](https://www.presonus.com), [Cubase](https://www.steinberg.net/cubase/) and other apps that read the open [DAWproject](https://github.com/bitwig/dawproject) format, and back in your app |
 
-Pick the app format to keep working later, and REAPER to finish a song in a desktop studio. The format decides whether plugins go along: REAPER hosts VST, AU and CLAP plugins rather than Web Audio Modules, so a REAPER project carries none.
+Pick the app format to keep working later, and REAPER or DAWproject to finish a song in a desktop studio. The format decides whether plugins go along: desktop studios host VST, AU and CLAP plugins rather than Web Audio Modules, so their projects carry none.
 
 ## From the toolbar
 
 The toolbar's **File** menu has:
 
-- **Open project…**, which takes either format back: an app project, a zip with an `.rpp` and its audio, or an `.rpp` picked together with its audio files.
-- **Save as {app} project** and **Save as REAPER project**, which download the file.
+- **Open project…**, which takes any format back: an app project, a `.dawproject`, a zip with an `.rpp` and its audio, or an `.rpp` picked together with its audio files.
+- **Save as {app} project**, **Save as REAPER project** and **Save as DAWproject**, which download the file.
 - **Export stems for any DAW (.zip)**, described [below](#stems-for-any-daw).
 - **Export mix (WAV)**.
 
@@ -41,31 +42,35 @@ new StudioToolbar('#toolbar', {
 });
 ```
 
-`app` says who is saving. Its name labels your format in the save menu, its extension names the file, and every detail is written into each project: into `project.json` in your format, and into REAPER's project notes (View > Project notes). Without it the format is called Toneflix Studio and the files end in `.tfstudio`. `projectFormats: ['app']` or `['reaper']` saves straight to one format with no menu.
+`app` says who is saving. Its name labels your format in the save menu, its extension names the file, and every detail is written into each project: into `project.json` in your format, into REAPER's project notes (View > Project notes), and into a DAWproject's `Application` and `metadata.xml`. Without it the format is called Toneflix Studio and the files end in `.tfstudio`. `projectFormats` picks the formats offered: `['app']` saves straight to one format with no menu, and `['app', 'dawproject']` leaves REAPER out.
 
 ## What carries over
 
-| | App format | REAPER |
-| --- | --- | --- |
-| Tracks: names, colours, volume, pan, mute, solo | Yes | Yes |
-| Clips: position, length, offset, gain, fades | Yes | Yes |
-| Volume and pan automation | Yes | Yes |
-| Markers | Yes | Yes; a REAPER region comes back as a marker at its start |
-| Tempo, meter and their changes | Yes | Yes |
-| Master volume and pan | Yes | Yes |
-| Note clips | Yes | Yes, as MIDI items; drums on MIDI channel 10 |
-| Instruments and their samples | Yes | No; a MIDI track comes back on the built-in drums or synth |
-| Plugins on tracks and the master, with their settings | Yes | No |
-| Who saved it | `app` in `project.json` | Project notes |
+| | App format | REAPER | DAWproject |
+| --- | --- | --- | --- |
+| Tracks: names, colours, volume, pan, mute, solo | Yes | Yes | Yes |
+| Clips: position, length, offset, fades | Yes | Yes | Yes |
+| Clip gain | Yes | Yes | No; the format has no clip gain |
+| Volume and pan automation | Yes | Yes | Yes |
+| Markers | Yes | Yes; a REAPER region comes back as a marker at its start | Yes |
+| Tempo, meter and their changes | Yes | Yes | Yes; a tempo ramp comes back as steps at its points |
+| Master volume and pan | Yes | Yes | Yes |
+| Buses, outputs and sends | Yes | No | Yes, as effect tracks |
+| Note clips | Yes | Yes, as MIDI items; drums on MIDI channel 10 | Yes, as note clips; drums on MIDI channel 10 |
+| Instruments and their samples | Yes | No; a MIDI track comes back on the built-in drums or synth | No; a note track comes back on the built-in drums or synth |
+| Plugins on tracks and the master, with their settings | Yes | No | No |
+| Who saved it | `app` in `project.json` | Project notes | `Application` and `metadata.xml` |
 
 Plugins are saved by URL with their settings, and load again from that URL when the project opens, so the plugin files must still be reachable. Opening a REAPER project clears the plugins that were loaded.
 
-In REAPER, give a MIDI track a virtual instrument to hear it. Coming back, a track whose MIDI items use channel 10 plays the drum kit and any other MIDI track plays the synth. Note times follow the tempo map both ways.
+In REAPER, Bitwig, Studio One or Cubase, give a MIDI or note track a virtual instrument to hear it. Coming back, a track whose notes use channel 10 plays the drum kit and any other MIDI track plays the synth. Note times follow the tempo map both ways.
+
+A DAWproject times the arrangement in beats and each audio clip's content in seconds, so audio keeps its speed when the tempo changes. Audio another app warped (stretched to its tempo) opens at its own speed, starting where the warped clip started. Looped note clips come back with their loop written out. Track groups become buses that their tracks play into.
 
 ## From code
 
 ```ts
-import { openProject, saveProject, fromReaper, toReaper } from '@toneflix/studio';
+import { openProject, saveProject, fromReaper, toReaper, fromDawProject, toDawProject } from '@toneflix/studio';
 
 const { blob, fileName } = await saveProject('app', timeline, engine, { app, name: 'My song', plugins });
 const { format, missing } = await openProject(file, timeline, engine, { plugins });
@@ -73,11 +78,15 @@ const { format, missing } = await openProject(file, timeline, engine, { plugins 
 // Or the REAPER project text alone, without audio, on a server or in a worker
 const rpp = toReaper(state, { bpm: 120, meter: [4, 4], mixer: engine.mixer.snapshot(), notes: 'Made with Toneflix Music' });
 const { state, bpm, meter, mixer, files, notes } = fromReaper(rpp);
+
+// The same for a DAWproject's project.xml and metadata.xml
+const { project, metadata } = toDawProject(state, { bpm: 120, meter: [4, 4], mixer: engine.mixer.snapshot(), metadata: { title: 'My song' } });
+const opened = fromDawProject(project, metadata);
 ```
 
-`saveAppProject` and `saveReaperProject` save one format each, and `openReaperProject` opens REAPER projects only. An app project is a zip with `project.json` (a `ProjectManifest`) beside an `audio` folder of WAV files.
+`saveAppProject`, `saveReaperProject` and `saveDawProject` save one format each, and `openReaperProject` and `openDawProject` open one format only. An app project is a zip with `project.json` (a `ProjectManifest`) beside an `audio` folder of WAV files.
 
-`toReaper` names each source's file `audio/<source>.wav` unless you pass `file: (source) => path`. `fromReaper` gives every audio file a source id made from its file name, and `files` maps those ids to the paths in the project. `zip(entries)` and `unzip(bytes)` are there too, for packing your own bundles.
+`toReaper` and `toDawProject` name each source's file `audio/<source>.wav` unless you pass `file: (source) => path`; `toDawProject` also takes `audio: (source) => ({ channels, sampleRate, duration })` for the file details the format asks for. `fromReaper` and `fromDawProject` give every audio file a source id made from its file name, and `files` maps those ids to the paths in the project. `zip(entries)` and `unzip(bytes)` are there too, for packing your own bundles.
 
 ## Stems for any DAW
 

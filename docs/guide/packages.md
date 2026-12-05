@@ -12,7 +12,7 @@ Toneflix Studio is split into small packages, so an app installs only what it us
 | `@toneflix/studio-recorder` | Recording a microphone or line input onto a track, lined up with playback, `Recorder` | core, audio |
 | `@toneflix/studio-plugins` | Web Audio Module (WAM 2) plugins as live track and master inserts, `PluginRack` | core, audio |
 | `@toneflix/studio-wams` | Reviewed WAM effects served pinned from jsDelivr, with a browser tab and mixer catalog (`curatedWams`, `curatedWamSource`) | none |
-| `@toneflix/studio-exchange` | Saving and opening projects in the app's own format or REAPER's (`saveProject`, `openProject`, `toReaper`, `fromReaper`), and stems for any DAW (`exportStems`) | core, audio, timeline, plugins |
+| `@toneflix/studio-exchange` | Saving and opening projects in the app's own format, REAPER's or DAWproject (`saveProject`, `openProject`, `toReaper`, `fromReaper`, `toDawProject`, `fromDawProject`), and stems for any DAW (`exportStems`) | core, audio, timeline, plugins |
 | `@toneflix/studio-controls` | A toolbar, track strips, a mixer and a browser of sounds and plugins, with Lucide icons you can replace | core, timeline, audio, recorder, plugins, exchange |
 
 ## Examples

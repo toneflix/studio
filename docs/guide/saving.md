@@ -2,7 +2,7 @@
 
 The timeline's state is plain data, so you can save it as JSON, in a database or alongside your own project format.
 
-To save a whole session as one file, audio and plugins included, or to exchange it with REAPER, see [Project files and REAPER](./projects).
+To save a whole session as one file, audio and plugins included, or to exchange it with REAPER, Bitwig Studio, Studio One or Cubase, see [Project files and other DAWs](./projects).
 
 ```ts
 interface TimelineState {
