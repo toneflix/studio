@@ -8,13 +8,15 @@
 | REAPER | `.zip` with an `.rpp` and the audio | Left out | [REAPER](https://www.reaper.fm), on Windows, macOS and Linux, and back in your app |
 | DAWproject | `.dawproject` with the audio inside | Left out | [Bitwig Studio](https://www.bitwig.com), [Studio One](https://www.presonus.com), [Cubase](https://www.steinberg.net/cubase/) and other apps that read the open [DAWproject](https://github.com/bitwig/dawproject) format, and back in your app |
 
+Ableton Live sets (`.als`) open too, as described [below](#ableton-live).
+
 Pick the app format to keep working later, and REAPER or DAWproject to finish a song in a desktop studio. The format decides whether plugins go along: desktop studios host VST, AU and CLAP plugins rather than Web Audio Modules, so their projects carry none.
 
 ## From the toolbar
 
 The toolbar's **File** menu has:
 
-- **Open project…**, which takes any format back: an app project, a `.dawproject`, a zip with an `.rpp` and its audio, or an `.rpp` picked together with its audio files.
+- **Open project…**, which takes any format back: an app project, a `.dawproject`, a zip with an `.rpp` and its audio, or an `.rpp` picked together with its audio files. It also opens an Ableton Live `.als` picked with its samples.
 - **Save as {app} project**, **Save as REAPER project** and **Save as DAWproject**, which download the file.
 - **Export mix (WAV)**.
 
@@ -66,6 +68,23 @@ In REAPER, Bitwig, Studio One or Cubase, give a MIDI or note track a virtual ins
 
 A DAWproject times the arrangement in beats and each audio clip's content in seconds, so audio keeps its speed when the tempo changes. Audio another app warped (stretched to its tempo) opens at its own speed, starting where the warped clip started. Looped note clips come back with their loop written out. Track groups become buses that their tracks play into.
 
+## Ableton Live
+
+Live has no DAWproject support yet, so Toneflix Studio reads its own sets. Open an `.als` picked together with its samples, or a zip of the set's project folder. Run **File > Collect All and Save** in Live first, so every sample sits in the project folder where Toneflix Studio can find it by name.
+
+| From a Live set | Comes in as |
+| --- | --- |
+| Audio and MIDI tracks: names, volume, pan, mute (track activator), solo | Tracks; MIDI tracks play the drum kit when they hold a Drum Rack, the synth otherwise |
+| Arrangement audio clips: position, length, start, fades, clip gain | Audio clips; warped audio plays at its own speed from where the clip starts |
+| Arrangement MIDI clips | Note clips, with a looped clip's loop written out |
+| Track volume and pan automation | Automation |
+| Tempo, time signature and their automation | Tempo and meter changes; a ramp becomes steps at its points |
+| Locators | Markers |
+| Return tracks and group tracks, sends and group membership | Buses, sends and outputs |
+| Session clips, devices, plugins, clip envelopes, track colours | Left out |
+
+Going the other way, save as a REAPER project or DAWproject for desktop studios, or export MIDI and the mix for Live.
+
 ## From code
 
 ```ts
@@ -83,7 +102,7 @@ const { project, metadata } = toDawProject(state, { bpm: 120, meter: [4, 4], mix
 const opened = fromDawProject(project, metadata);
 ```
 
-`saveAppProject`, `saveReaperProject` and `saveDawProject` save one format each, and `openReaperProject` and `openDawProject` open one format only. An app project is a zip with `project.json` (a `ProjectManifest`) beside an `audio` folder of WAV files.
+`saveAppProject`, `saveReaperProject` and `saveDawProject` save one format each, and `openReaperProject`, `openDawProject` and `openAbletonSet` open one format only. `fromAbleton(xml)` reads a Live set's XML, which `await gunzip(bytes)` unpacks from an `.als` file. An app project is a zip with `project.json` (a `ProjectManifest`) beside an `audio` folder of WAV files.
 
 `toReaper` and `toDawProject` name each source's file `audio/<source>.wav` unless you pass `file: (source) => path`; `toDawProject` also takes `audio: (source) => ({ channels, sampleRate, duration })` for the file details the format asks for. `fromReaper` and `fromDawProject` give every audio file a source id made from its file name, and `files` maps those ids to the paths in the project. `zip(entries)` and `unzip(bytes)` are there too, for packing your own bundles.
 
