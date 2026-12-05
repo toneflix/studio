@@ -5,6 +5,7 @@ export * from '@toneflix/studio-audio';
 export * from '@toneflix/studio-plugins';
 export * from '@toneflix/studio-recorder';
 export * from '@toneflix/studio-exchange';
+export * from '@toneflix/studio-sync';
 export * from '@toneflix/studio-controls';
 export * from '@toneflix/studio-wams';
 export * from './playback.ts';

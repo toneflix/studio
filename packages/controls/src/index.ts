@@ -17,3 +17,4 @@ export * from './piano-roll.ts';
 export * from './keys.ts';
 export * from './instrument-panel.ts';
 export * from './floating-window.ts';
+export * from './sync-dialog.ts';
