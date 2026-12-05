@@ -11,11 +11,25 @@
 - **Plugins, live.** Put Web Audio Module plugins on any track or the master and hear them as you play, with their own editors. They are saved with the project and printed into the mix.
 - **Fast with big sessions.** Waveforms are drawn in the background and cached on the device, so long recordings open instantly the next time.
 - **Fits any stack.** No framework and no dependencies. Use the built-in toolbar and track controls, swap their icons for your own, or build your own UI on the same API.
-- **Open by design.** MIT licensed. Project exchange with the desktop DAWs musicians already use is on the roadmap.
+- **Works with desktop studios.** Save a session for REAPER, or as a DAWproject for Bitwig Studio, Studio One and Cubase, and open it again. Open Ableton Live sets. Export stems and MIDI that line up in Logic Pro, FL Studio or any other DAW.
+- **Open by design.** MIT licensed, with plain data you can save anywhere.
 
 Read the docs and try the playground at **[toneflix.github.io/studio](https://toneflix.github.io/studio/)**.
 
-> Status: early. The timeline, waveforms, playback and recording are here. Project exchange with desktop DAWs is planned.
+> Status: the timeline, waveforms, playback, recording, instruments, plugins, the mixer, project exchange with desktop DAWs, sync over MIDI clock and Ableton Link, and live edits with REAPER are here. A plugin for live sync with any DAW is next; see the [roadmap](#roadmap).
+
+## Roadmap
+
+| | What | |
+| --- | --- | --- |
+| Done | Edit, mix and play | Free clip editing, cached waveforms, undo, playback with a mixer, buses, automation, markers, tempo changes, loops and a metronome |
+| Done | Recording | Record over the mix onto any track, lined up with what was heard |
+| Done | Instruments and plugins | Synth, drum kit and sampler tracks, piano roll, step sequencer, keys and MIDI input; Web Audio Module plugins and instruments |
+| Done | Project exchange with desktop DAWs | REAPER projects and DAWprojects (Bitwig Studio, Studio One, Cubase) both ways, Ableton Live sets in, stems and MIDI out for Logic Pro, FL Studio and the rest |
+| Done | Transport and tempo sync over MIDI clock | Play, stop, position and tempo in step with a desktop DAW or hardware, as leader or follower |
+| Done | Ableton Link | Tempo, bars and play in step with Link apps through a small bridge app |
+| Done | Live edits with REAPER | A REAPER script that talks to the studio through the bridge, so tracks, clips, mixing and automation change in both at once |
+| Future | Any DAW, live, audio included | A Toneflix Studio plugin (VST3 and AU, built with JUCE) inside Ableton Live, FL Studio or Logic Pro that streams audio and changes between the desktop DAW and the web studio |
 
 ## Use
 
@@ -83,7 +97,7 @@ Install `@toneflix/studio` for everything, or only the parts your app uses. Ever
 | [`@toneflix/studio-recorder`](packages/recorder) | `Recorder`: records a microphone or line input onto a track, lined up with what was playing; `NoteRecorder` records notes played live |
 | [`@toneflix/studio-plugins`](packages/plugins) | `PluginRack`: Web Audio Module (WAM 2) plugins on tracks and the master, live, with their editors, saved with the project and in the mixdown |
 | [`@toneflix/studio-wams`](packages/wams) | `curatedWams` and `curatedWamSource`: reviewed Web Audio Module effects, served pinned from jsDelivr |
-| [`@toneflix/studio-exchange`](packages/exchange) | `saveProject` and `openProject`: sessions in the app's own format with plugins, or to and from REAPER and DAWproject (Bitwig Studio, Studio One, Cubase), and Ableton Live sets in, with tracks, clips, fades, automation, markers, tempo and the audio; instrument tracks to and from MIDI files |
+| [`@toneflix/studio-exchange`](packages/exchange) | `saveProject` and `openProject`: sessions in the app's own format with plugins, or to and from REAPER and DAWproject (Bitwig Studio, Studio One, Cubase), and Ableton Live sets in, with tracks, clips, fades, automation, markers, tempo and the audio; instrument tracks to and from MIDI files; `exportStems` for any other DAW |
 | [`@toneflix/studio-sync`](packages/sync) | `StudioSync`: play, stop, position and tempo in step with desktop DAWs and hardware over MIDI clock, both ways, with Ableton Link sessions, and live two-way editing with REAPER |
 | [`@toneflix/studio-bridge`](packages/bridge) | `toneflix-bridge`: the small app on the musician's computer that links the studio page to Ableton Link and REAPER |
 | [`@toneflix/studio-controls`](packages/controls) | `StudioToolbar`, `trackStrip`, `StudioMixer`, `StudioBrowser`, `StudioPianoRoll` and `StudioKeys`: playback, recording and editing buttons, track arm, mute, solo and volume, a mixer with plugin slots, a browser of sounds and plugins from any source, a piano roll and step sequencer, and keys with MIDI input, with Lucide icons you can replace |

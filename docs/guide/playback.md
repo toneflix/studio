@@ -130,6 +130,8 @@ const wav = new Blob([encodeWav(mix, 24)], { type: 'audio/wav' });
 
 `encodeWav` writes 16-bit or 24-bit PCM.
 
+`tracks: ['vox']` renders only those tracks, as a stem: the rest are muted and solos are ignored, while the buses they play or send into stay in. [`exportStems`](./projects#stems-for-any-daw) renders every track this way.
+
 ## Without the full package
 
 Playback is in `@toneflix/studio-audio`. It only needs `@toneflix/studio-core`, so it can play saved projects with no editor on the page. `linkPlayback` is in `@toneflix/studio`.
