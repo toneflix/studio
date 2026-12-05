@@ -45,6 +45,7 @@ export class LinkModule implements BridgeModule {
   private link: LinkSession | null = null;
   private readonly log: (line: string) => void;
   private lastPeers = -1;
+  private last: { bpm: number; playing: boolean } | null = null;
 
   constructor(factory: { create: LinkFactory } | { error: string } = loadLink(), log: (line: string) => void = () => undefined) {
     this.log = log;
@@ -53,6 +54,11 @@ export class LinkModule implements BridgeModule {
       this.create = factory.create;
       this.availability = { available: true };
     } else this.availability = { available: false, reason: factory.error };
+  }
+
+  /** Whether a session is joined, with its tempo, play state and other apps. */
+  get status() {
+    return { joined: !!this.link, peers: Math.max(0, this.lastPeers), bpm: this.last?.bpm ?? null, playing: this.last?.playing ?? false };
   }
 
   receive(peer: BridgePeer, message: ToBridge) {
@@ -86,6 +92,8 @@ export class LinkModule implements BridgeModule {
     this.link?.stopUpdate();
     this.link?.disable();
     this.link = null;
+    this.lastPeers = -1;
+    this.last = null;
     this.log('Left the Link session');
   }
 
@@ -106,6 +114,7 @@ export class LinkModule implements BridgeModule {
         this.log(`Link session: ${peers} other app${peers === 1 ? '' : 's'}`);
       }
 
+      this.last = { bpm: tempo, playing };
       for (const peer of this.peers) peer.send({ type: 'link:state', beat, phase, bpm: tempo, quantum: link.quantum, playing, peers });
     });
     this.link = link;

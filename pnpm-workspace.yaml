@@ -1,6 +1,9 @@
 packages:
   - packages/*
 allowBuilds:
+  abletonlink: true
+  electron: true
+  electron-winstaller: false
   esbuild: true
 minimumReleaseAgeExclude:
   - globals@17.14.0

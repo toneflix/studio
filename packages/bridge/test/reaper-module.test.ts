@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { FromBridge } from '@toneflix/studio-sync';
 import type { BridgePeer } from '../src/bridge.ts';
-import { ReaperModule, reaperResourcePath } from '../src/reaper.ts';
+import { installReaperScript, REAPER_SCRIPT, ReaperModule, reaperResourcePath } from '../src/reaper.ts';
 
 const page = () => {
   const got: FromBridge[] = [];
@@ -24,6 +24,17 @@ test('REAPER\'s resource folder is found on each system', () => {
   assert.equal(reaperResourcePath('darwin', {}, '/Users/me'), '/Users/me/Library/Application Support/REAPER');
   assert.equal(reaperResourcePath('win32', { APPDATA: 'C:\\Users\\me\\AppData\\Roaming' }, 'C:\\Users\\me').replaceAll('\\', '/'), 'C:/Users/me/AppData/Roaming/REAPER');
   assert.equal(reaperResourcePath('linux', {}, '/home/me'), '/home/me/.config/REAPER');
+});
+
+test('the sync script is copied into REAPER\'s Scripts folder', (t) => {
+  const resources = mkdtempSync(join(tmpdir(), 'tfs-reaper-'));
+
+  t.after(() => rmSync(resources, { recursive: true, force: true }));
+
+  const target = installReaperScript(resources);
+
+  assert.equal(target, join(resources, 'Scripts', 'Toneflix Studio', 'toneflix-sync.lua'));
+  assert.equal(readFileSync(target, 'utf8'), readFileSync(REAPER_SCRIPT, 'utf8'));
 });
 
 test('messages pass between pages and the script through the shared folder', (t) => {

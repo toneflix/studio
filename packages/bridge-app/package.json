@@ -1,0 +1,32 @@
+{
+  "name": "@toneflix/studio-bridge-app",
+  "version": "0.7.0",
+  "productName": "Toneflix Studio Bridge",
+  "private": true,
+  "description": "The Toneflix Studio bridge as a tray app: links the web studio to Ableton Link and REAPER, with no terminal needed.",
+  "license": "GPL-2.0-or-later",
+  "author": "Toneflix <code@toneflix.com.ng>",
+  "homepage": "https://toneflix.github.io/studio/guide/sync",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/toneflix/studio.git",
+    "directory": "packages/bridge-app"
+  },
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node build.ts",
+    "start": "node build.ts && electron .",
+    "dist": "node build.ts && electron-builder --publish never"
+  },
+  "dependencies": {
+    "abletonlink": "^0.2.0-beta.0"
+  },
+  "devDependencies": {
+    "@toneflix/studio-bridge": "workspace:^",
+    "@toneflix/studio-sync": "workspace:^",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  }
+}

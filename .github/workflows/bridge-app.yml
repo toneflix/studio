@@ -1,0 +1,72 @@
+name: Bridge app
+
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - packages/bridge/**
+      - packages/bridge-app/**
+      - .github/workflows/bridge-app.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  installers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: --mac
+          - os: windows-latest
+            target: --win
+          - os: ubuntu-latest
+            target: --linux
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Set the release version
+        if: github.event_name == 'release'
+        shell: bash
+        run: pnpm version:set "${{ github.event.release.tag_name }}"
+
+      - name: Build the installers
+        working-directory: packages/bridge-app
+        run: pnpm dist ${{ matrix.target }}
+        env:
+          # The installers are not signed yet
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bridge-app-${{ runner.os }}
+          path: |
+            packages/bridge-app/release/*.dmg
+            packages/bridge-app/release/*.exe
+            packages/bridge-app/release/*.AppImage
+            packages/bridge-app/release/*.deb
+          if-no-files-found: error
+
+      - name: Attach the installers to the release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          gh release upload "${{ github.event.release.tag_name }}" packages/bridge-app/release/*.{dmg,exe,AppImage,deb} --clobber

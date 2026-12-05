@@ -70,7 +70,21 @@ follow.destroy();
 
 ## The bridge app
 
-A web page can't reach Ableton Link or REAPER on its own: Link talks over the local network with UDP, and REAPER only scripts itself. The Toneflix Studio bridge is a small Node.js app that runs on the musician's computer and links the studio page to both over a WebSocket on `ws://127.0.0.1:47160`.
+A web page can't reach Ableton Link or REAPER on its own: Link talks over the local network with UDP, and REAPER only scripts itself. The Toneflix Studio bridge runs on the musician's computer and links the studio page to both over a WebSocket on `ws://127.0.0.1:47160`. It comes two ways.
+
+### The tray app
+
+For musicians: download the installer for macOS, Windows or Linux from the [releases page](https://github.com/toneflix/studio/releases). It sits in the menu bar or system tray, starts with the computer, and needs no terminal or Node.js. Ableton Link is built in.
+
+Its menu shows whether a studio page is connected, the Link session's tempo and other apps, and the REAPER project it is in step with. From there you can install the REAPER script, turn REAPER sync off, and choose whether it starts at login. **Allowed sites > Edit settings…** opens its settings file, where `origins` lets your own app's pages connect and `port` moves it to another port; the bridge restarts when the file is saved.
+
+The installers aren't signed yet. On macOS, right-click the app and choose **Open** the first time; on Windows, choose **More info > Run anyway**.
+
+The tray app is licensed under the GPL-2.0, because it includes Ableton's Link library. The rest of Toneflix Studio stays MIT.
+
+### The command line
+
+For developers, or a computer without a desktop: the same bridge as a Node.js package.
 
 ```sh
 # With Ableton Link (abletonlink builds Link's C++ library on install)
@@ -89,7 +103,7 @@ toneflix-bridge --origin https://studio.example.com
 
 Other options: `--port` to listen elsewhere (pass the same `url` to the studio), and `--help`.
 
-The `abletonlink` package is not bundled with the bridge, because Ableton's Link library is licensed under the GPL-2.0. Install it next to the bridge to use Link; without it, the bridge runs and says Link is off.
+The `abletonlink` package is not bundled with this package, because Ableton's Link library is licensed under the GPL-2.0. Install it next to the bridge to use Link; without it, the bridge runs and says Link is off.
 
 ## Ableton Link
 
@@ -132,7 +146,7 @@ Instrument tracks and note clips stay in the studio, and REAPER's MIDI items and
 
 ### Set it up
 
-1. Start the bridge (see above) and copy the script into REAPER's Scripts folder:
+1. Start the bridge (see above) and copy the script into REAPER's Scripts folder: choose **Install the REAPER script…** in the tray app's menu, or run
 
    ```sh
    toneflix-bridge install-reaper
@@ -143,7 +157,7 @@ Instrument tracks and note clips stay in the studio, and REAPER's MIDI items and
 
 On connecting, the two sides merge: the studio's audio tracks appear in REAPER and REAPER's tracks appear in the studio. After that, each side applies only what changed on the other since it last heard from it, field by field, and removes only what the other side once had and took away. Edits made at the same moment on both sides don't undo each other. Changes from REAPER land in the studio's undo history as "Edit in REAPER", and changes from the studio land in REAPER's as "Toneflix Studio sync".
 
-The bridge and the script pass messages through files in `toneflix-sync` inside REAPER's resource folder. For a portable REAPER install, pass its folder to the bridge with `--reaper-dir`. The bridge serves pages only the audio files REAPER's project uses.
+The bridge and the script pass messages through files in `toneflix-sync` inside REAPER's resource folder. For a portable REAPER install, pass its folder to the bridge with `--reaper-dir`, or set `reaperDir` in the tray app's settings. The bridge serves pages only the audio files REAPER's project uses.
 
 ### In code
 

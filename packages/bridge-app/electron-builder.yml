@@ -1,0 +1,45 @@
+appId: com.toneflix.studio.bridge
+productName: Toneflix Studio Bridge
+copyright: Copyright © Toneflix
+artifactName: toneflix-studio-bridge-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+  buildResources: assets
+files:
+  - dist/**
+  - assets/**
+  - reaper/**
+  - COPYING
+  - package.json
+  # Link's native module; its sources and the build tools around it stay out
+  - node_modules/abletonlink/build/Release/*.node
+  - "!node_modules/abletonlink/{libs,src,examples}/**"
+  - "!node_modules/node-addon-api/**"
+asarUnpack:
+  - reaper/**
+  - "**/*.node"
+mac:
+  category: public.app-category.music
+  icon: assets/icon.png
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  extendInfo:
+    LSUIElement: true
+    NSLocalNetworkUsageDescription: Ableton Link finds other music apps on your network.
+win:
+  icon: assets/icon.png
+  target: nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  license: COPYING
+linux:
+  executableName: toneflix-studio-bridge
+  icon: assets/icon.png
+  category: Audio
+  target:
+    - AppImage
+    - deb
+  maintainer: Toneflix <code@toneflix.com.ng>
+publish: null
