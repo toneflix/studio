@@ -16,7 +16,7 @@
 
 Read the docs and try the playground at **[toneflix.github.io/studio](https://toneflix.github.io/studio/)**.
 
-> Status: the timeline, waveforms, playback, recording, instruments, plugins, the mixer project exchange with desktop DAWs and sync over MIDI clock and Ableton Link are here. More live sync with desktop DAWs is next; see the [roadmap](#roadmap).
+> Status: the timeline, waveforms, playback, recording, instruments, plugins, the mixer, project exchange with desktop DAWs, sync over MIDI clock and Ableton Link, and live edits with REAPER are here. A plugin for live sync with any DAW is next; see the [roadmap](#roadmap).
 
 ## Roadmap
 
@@ -28,7 +28,7 @@ Read the docs and try the playground at **[toneflix.github.io/studio](https://to
 | Done | Project exchange with desktop DAWs | REAPER projects and DAWprojects (Bitwig Studio, Studio One, Cubase) both ways, Ableton Live sets in, stems and MIDI out for Logic Pro, FL Studio and the rest |
 | Done | Transport and tempo sync over MIDI clock | Play, stop, position and tempo in step with a desktop DAW or hardware, as leader or follower |
 | Done | Ableton Link | Tempo, bars and play in step with Link apps through a small bridge app |
-| Next | Live edits with REAPER | A REAPER script that talks to the studio over a local WebSocket, so clips, mutes and automation change in both at once |
+| Done | Live edits with REAPER | A REAPER script that talks to the studio through the bridge, so tracks, clips, mixing and automation change in both at once |
 | Future | Any DAW, live, audio included | A Toneflix Studio plugin (VST3 and AU, built with JUCE) inside Ableton Live, FL Studio or Logic Pro that streams audio and changes between the desktop DAW and the web studio |
 
 ## Use
