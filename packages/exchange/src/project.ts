@@ -2,6 +2,7 @@ import { encodeWav, type AudioEngine, type ChannelSettings } from '@toneflix/stu
 import { sourcesInUse, type TimelineState } from '@toneflix/studio-core';
 import type { PluginRack, RackSnapshot } from '@toneflix/studio-plugins';
 import type { StudioTimeline } from '@toneflix/studio-timeline';
+import { fromAbleton, gunzip } from './ableton.ts';
 import { fromDawProject, toDawProject } from './dawproject.ts';
 import { fromReaper, toReaper } from './rpp.ts';
 import { unzip, zip, type ZipEntry } from './zip.ts';
@@ -66,8 +67,11 @@ export interface OpenProjectOptions {
   plugins?: PluginRack;
 }
 
+/** Formats that open: every save format, and Ableton Live sets. */
+export type OpenFormat = ProjectFormat | 'ableton';
+
 export interface OpenedProject {
-  format: ProjectFormat;
+  format: OpenFormat;
   /** Audio files the project names that could not be found or decoded */
   missing: string[];
   /** The app that saved it, for app projects */
@@ -76,7 +80,7 @@ export interface OpenedProject {
   name?: string;
   /** REAPER's project notes, or a DAWproject's comment */
   notes?: string;
-  /** The app that wrote a DAWproject */
+  /** The app that wrote a DAWproject or Live set */
   application?: string;
 }
 
@@ -217,7 +221,7 @@ const filesOf = async (input: Blob | readonly File[]): Promise<ZipEntry[]> => {
   const data = new Uint8Array(await input.arrayBuffer());
   const name = input instanceof File ? input.name : '';
 
-  return name.toLowerCase().endsWith('.rpp') ? [{ name, data }] : unzip(data);
+  return /\.(rpp|als)$/i.test(name) ? [{ name, data }] : unzip(data);
 };
 
 /** The file a project names, matched by its path's end, then by its name alone. */
@@ -271,10 +275,10 @@ const apply = (timeline: StudioTimeline, engine: AudioEngine, project: { bpm: nu
   engine.load(project.state);
 };
 
-type Imported = ReturnType<typeof fromReaper> | ReturnType<typeof fromDawProject>;
+type Imported = ReturnType<typeof fromReaper> | ReturnType<typeof fromDawProject> | ReturnType<typeof fromAbleton>;
 
 /** Load a project read from another DAW: its audio, mixer and clips, with no plugins. */
-const openImported = async (format: ProjectFormat, project: Imported, entries: ZipEntry[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions): Promise<OpenedProject> => {
+const openImported = async (format: OpenFormat, project: Imported, entries: ZipEntry[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions): Promise<OpenedProject> => {
   const missing = await loadAudio(entries, project.files, timeline, engine, options);
 
   engine.mixer.restore(project.mixer);
@@ -326,9 +330,28 @@ export const openDawProject = async (input: Blob | readonly File[], timeline: St
 export const openReaperProject = async (input: Blob | readonly File[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions = {}) =>
   reaperFrom(await filesOf(input), timeline, engine, options);
 
+/** A Live set's file, leaving out the backups Live keeps beside it. */
+const abletonEntry = (entries: ZipEntry[]) => entries.find((entry) => /\.als$/i.test(entry.name) && !/(^|\/)Backup\//i.test(entry.name));
+
+const abletonFrom = async (entries: ZipEntry[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions) => {
+  const set = abletonEntry(entries);
+  if (!set) throw new Error('No Ableton Live set (.als) found');
+
+  return openImported('ableton', fromAbleton(await gunzip(set.data)), entries, timeline, engine, options);
+};
+
+/**
+ * Open an Ableton Live set into the timeline and engine: the .als picked with its
+ * samples, the set's project folder, or both zipped. Replaces what is loaded and
+ * returns the audio files it could not find or decode. Use Collect All and Save in
+ * Live first so every sample sits in the project folder.
+ */
+export const openAbletonSet = async (input: Blob | readonly File[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions = {}) =>
+  abletonFrom(await filesOf(input), timeline, engine, options);
+
 /**
  * Open a project in any format: an app project, a DAWproject, or a REAPER project as
- * a zip, an .rpp with its audio files, or a project folder. Replaces what is loaded,
+ * a zip, an .rpp with its audio files, or a project folder, or an Ableton Live set. Replaces what is loaded,
  * plugins included when a rack is given and the project has them.
  */
 export const openProject = async (input: Blob | readonly File[], timeline: StudioTimeline, engine: AudioEngine, options: OpenProjectOptions = {}): Promise<OpenedProject> => {
@@ -336,7 +359,12 @@ export const openProject = async (input: Blob | readonly File[], timeline: Studi
   const json = entries.find((entry) => entry.name.split('/').pop() === 'project.json');
   const manifest = json && (JSON.parse(new TextDecoder().decode(json.data)) as Partial<ProjectManifest>);
 
-  if (manifest?.format !== PROJECT_FORMAT) return dawProjectEntry(entries) ? dawProjectFrom(entries, timeline, engine, options) : reaperFrom(entries, timeline, engine, options);
+  if (manifest?.format !== PROJECT_FORMAT) {
+    if (dawProjectEntry(entries)) return dawProjectFrom(entries, timeline, engine, options);
+    if (abletonEntry(entries)) return abletonFrom(entries, timeline, engine, options);
+
+    return reaperFrom(entries, timeline, engine, options);
+  }
 
   const missing = await loadAudio(entries, manifest.files ?? {}, timeline, engine, options);
 
