@@ -187,6 +187,14 @@ export class AudioEngine extends Emitter<AudioEngineEvents> {
   }
 
   /**
+   * Where the current run of playback began: its timeline time and the context time it
+   * sounds at. Null while paused. Sync code reads it to line other clocks up with playback.
+   */
+  get clock(): { origin: number; start: number } | null {
+    return this.playing ? { origin: this.origin, start: this.clockStart } : null;
+  }
+
+  /**
    * The timeline time that plays at a context time, counted straight on from where
    * playback began, without wrapping at the loop. Null while paused.
    */
@@ -240,14 +248,18 @@ export class AudioEngine extends Emitter<AudioEngineEvents> {
     this.buffers.delete(source);
   }
 
-  /** Start playing, from the current position unless a time is given. */
-  async play(from = this.time) {
+  /**
+   * Start playing, from the current position unless a time is given. `at` is the context
+   * time that `from` plays at, for starting in step with another clock; when it is too
+   * soon to make, playback starts a little later and further on, still in step.
+   */
+  async play(from = this.time, options: { at?: number } = {}) {
     const context = this.context as AudioContext;
 
     if ('close' in context && context.state === 'suspended') await context.resume();
     if (this.playing) this.silence();
 
-    this.start(Math.max(0, from));
+    this.start(Math.max(0, from), options.at);
     this.emit('play', { time: this.origin });
   }
 
@@ -365,9 +377,11 @@ export class AudioEngine extends Emitter<AudioEngineEvents> {
     if (this.ownContext) void (this.context as AudioContext).close();
   }
 
-  private start(from: number) {
-    this.origin = from;
-    this.clockStart = this.context.currentTime + START_DELAY;
+  private start(from: number, at?: number) {
+    const soonest = this.context.currentTime + START_DELAY;
+
+    this.clockStart = Math.max(soonest, at ?? 0);
+    this.origin = at === undefined ? from : Math.max(0, from + this.clockStart - at);
     this.scheduledTo = 0;
     this.playing = true;
     this.pump();

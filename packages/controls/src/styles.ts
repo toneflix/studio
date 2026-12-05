@@ -95,6 +95,19 @@ export const CONTROL_STYLES = `
 .tfs-dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; margin: 0; padding: 16px; }
 .tfs-dialog dt { color: var(--tfs-display-muted, #7d8590); }
 .tfs-dialog dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.tfs-sync { width: min(420px, calc(100vw - 32px)); }
+.tfs-sync-body { display: flex; flex-direction: column; }
+.tfs-sync-section { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.tfs-sync-section + .tfs-sync-section { border-top: 1px solid var(--tfs-toolbar-line, rgba(255, 255, 255, 0.1)); }
+.tfs-sync-section h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.tfs-sync-hint, .tfs-sync-status { margin: 0; color: var(--tfs-display-muted, #7d8590); font-size: 12px; line-height: 1.45; }
+.tfs-sync-status { color: inherit; }
+.tfs-sync-status[data-state='on'] { color: var(--tfs-select, #03bfff); }
+.tfs-sync-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tfs-sync-row select, .tfs-sync-row input { min-width: 0; max-width: 60%; height: 28px; padding: 0 6px; border: 1px solid var(--tfs-toolbar-line, rgba(255, 255, 255, 0.1)); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.tfs-sync-row select option { background: var(--tfs-toolbar-bg, #18181b); }
+.tfs-sync-button { align-self: flex-start; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--tfs-toolbar-active, #03bfff); color: var(--tfs-toolbar-active-text, #03141c); font: 600 12px/1 system-ui, sans-serif; cursor: pointer; }
+.tfs-sync-button[aria-pressed='true'] { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px var(--tfs-toolbar-line, rgba(255, 255, 255, 0.2)); }
 .tfs-meter--vertical { flex-direction: row; width: 9px; background: linear-gradient(to right, var(--tfs-meter-off, rgba(255, 255, 255, 0.07)) 4px, transparent 4px) 0 0 / 5px 100%; }
 .tfs-meter--vertical i { width: 4px; height: auto; background: linear-gradient(to top, #2fd07f 0%, #2fd07f 70%, #f5b53d 85%, #ff5a5f 100%); }
 

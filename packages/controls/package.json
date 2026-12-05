@@ -45,6 +45,7 @@
     "@toneflix/studio-exchange": "workspace:^",
     "@toneflix/studio-plugins": "workspace:^",
     "@toneflix/studio-recorder": "workspace:^",
+    "@toneflix/studio-sync": "workspace:^",
     "@toneflix/studio-timeline": "workspace:^"
   },
   "engines": {
