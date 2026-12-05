@@ -14,7 +14,7 @@ new StudioToolbar('#toolbar', { timeline, engine });
 linkPlayback(timeline, engine);
 ```
 
-The default toolbar has a File menu, the browser button beside it, play, stop, loop and metronome, the transport display, split, duplicate, delete, undo, redo, zoom, fit, snap, the mixer, the output meter and info. The File menu opens and saves a [project](./projects), in your app's format or REAPER's, and exports the mix as a WAV file (or calls `onSave`). `openProject`, `saveProject` and `export` are also items of their own, for toolbars that want them as buttons. Undo, redo, split, duplicate and delete are disabled when there's nothing to do. Play turns into pause while playing.
+The default toolbar has a File menu, the browser button beside it, play, stop, loop and metronome, the transport display, split, duplicate, delete, undo, redo, zoom, fit, snap, the mixer, sync, the output meter and info. The File menu opens and saves a [project](./projects), in your app's format, REAPER's or DAWproject, and exports the mix as a WAV file (or calls `onSave`). `openProject`, `saveProject` and `export` are also items of their own, for toolbars that want them as buttons. Undo, redo, split, duplicate and delete are disabled when there's nothing to do. Play turns into pause while playing. Given a `StudioSync` as `sync`, the sync button opens a dialog to [sync with DAWs](./sync) and stays lit while sync is on; `syncLabels` changes its text.
 
 Pick the buttons and their order with `items`. `'|'` adds a divider:
 
@@ -201,7 +201,7 @@ setDefaultIcons({ play: playSvg, pause: pauseSvg, stop: stopSvg });
 
 Mute and solo show the letters M and S unless you give them icons. The arm button always shows R.
 
-Icon names: `play`, `pause`, `stop`, `record`, `loop`, `metronome`, `split`, `duplicate`, `delete`, `undo`, `redo`, `zoomIn`, `zoomOut`, `fit`, `snap`, `export`, `mute`, `solo`, `info`, `save`, `close`, `mixer`, `saveProject`, `openProject`, `browser`, `chevron` (beside File), `plugin` and `add` (in the browser and mixer), and `expand` and `collapse` (in the mixer). Icons use `currentColor`, so they take the button's text colour. Play, pause, stop and record are solid shapes; the rest are outlines.
+Icon names: `play`, `pause`, `stop`, `record`, `loop`, `metronome`, `split`, `duplicate`, `delete`, `undo`, `redo`, `zoomIn`, `zoomOut`, `fit`, `snap`, `export`, `mute`, `solo`, `info`, `save`, `close`, `mixer`, `saveProject`, `openProject`, `browser`, `chevron` (beside File), `plugin` and `add` (in the browser and mixer), `expand` and `collapse` (in the mixer), and `sync`. Icons use `currentColor`, so they take the button's text colour. Play, pause, stop and record are solid shapes; the rest are outlines.
 
 ## Styling
 

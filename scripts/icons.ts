@@ -36,6 +36,7 @@ const icons: Record<string, string> = {
   more: 'ellipsis',
   expand: 'maximize-2',
   collapse: 'minimize-2',
+  sync: 'cable',
 };
 
 /** Shape attributes changed from Lucide's: the record dot is drawn smaller, as on hardware. */
