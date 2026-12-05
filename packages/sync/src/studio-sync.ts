@@ -1,8 +1,10 @@
+import type { AudioEngine } from '@toneflix/studio-audio';
 import { Emitter, type Grid } from '@toneflix/studio-core';
 import { BridgeClient, type BridgeClientOptions } from './bridge-client.ts';
 import { LinkSync } from './link-sync.ts';
 import { MidiClockIn } from './midi-clock-in.ts';
-import { MidiClockOut, type SyncEngine } from './midi-clock-out.ts';
+import { MidiClockOut } from './midi-clock-out.ts';
+import { ReaperSync, type ReaperTimeline } from './reaper-sync.ts';
 
 export interface StudioSyncOptions {
   /** Bars and tempo that clocks count on; the engine's metronome grid by default */
@@ -16,6 +18,10 @@ export interface StudioSyncOptions {
   requestMidi?: () => Promise<MIDIAccess>;
   /** How to reach the bridge app that links to Ableton Link and REAPER */
   bridge?: BridgeClientOptions;
+  /** The timeline that live REAPER sync edits; REAPER sync is off without it */
+  timeline?: ReaperTimeline;
+  /** Gets the audio of each file that comes from REAPER, for example to draw its waveform */
+  onSource?: (id: string, buffer: AudioBuffer) => void;
 }
 
 /** A MIDI port that clock can go to or come from. */
@@ -32,10 +38,10 @@ export interface StudioSyncEvents extends Record<string, unknown> {
 /**
  * Everything that keeps a session in step with other music software and gear, in one
  * place for a settings panel: MIDI clock out to one output and in from one input, and
- * Ableton Link through the bridge app.
+ * Ableton Link and live REAPER projects through the bridge app.
  */
 export class StudioSync extends Emitter<StudioSyncEvents> {
-  readonly engine: SyncEngine;
+  readonly engine: AudioEngine;
   readonly grid: Grid;
   private readonly setTempo: (bpm: number) => void;
   private readonly requestMidi?: () => Promise<MIDIAccess>;
@@ -46,13 +52,18 @@ export class StudioSync extends Emitter<StudioSyncEvents> {
   private readonly bridgeOptions: BridgeClientOptions;
   private bridgeClient: BridgeClient | null = null;
   private link: { sync: LinkSync; off: () => void } | null = null;
+  private readonly timeline?: ReaperTimeline;
+  private readonly onSource?: (id: string, buffer: AudioBuffer) => void;
+  private reaper: { sync: ReaperSync; off: () => void } | null = null;
 
-  constructor(engine: SyncEngine, options: StudioSyncOptions = {}) {
+  constructor(engine: AudioEngine, options: StudioSyncOptions = {}) {
     super();
     this.engine = engine;
     this.grid = options.grid ?? engine.metronome.grid;
     this.setTempo = options.setTempo ?? ((bpm) => this.grid.set({ bpm }));
     this.bridgeOptions = options.bridge ?? {};
+    this.timeline = options.timeline;
+    this.onSource = options.onSource;
     this.requestMidi = options.requestMidi ?? (typeof navigator !== 'undefined' && navigator.requestMIDIAccess ? () => navigator.requestMIDIAccess() : undefined);
   }
 
@@ -98,7 +109,7 @@ export class StudioSync extends Emitter<StudioSyncEvents> {
 
   /** Whether any kind of sync is on. */
   get active() {
-    return !!(this.out || this.in || this.link);
+    return !!(this.out || this.in || this.link || this.reaper);
   }
 
   /** The connection to the bridge app, made the first time something needs it. */
@@ -119,6 +130,37 @@ export class StudioSync extends Emitter<StudioSyncEvents> {
   /** The Link session, once joined. */
   get linkState() {
     return this.link?.sync.state ?? null;
+  }
+
+  /** Whether live REAPER sync can be used: it needs the `timeline` option. */
+  get reaperSupported() {
+    return !!this.timeline;
+  }
+
+  /** Whether live REAPER sync is on, waiting for REAPER or not. */
+  get reaperEnabled() {
+    return !!this.reaper;
+  }
+
+  /** Live REAPER sync, while it is on. */
+  get reaperSync() {
+    return this.reaper?.sync ?? null;
+  }
+
+  /** Keep the session and the project open in REAPER in step, or stop. */
+  setReaper(enabled: boolean) {
+    this.reaper?.off();
+    this.reaper?.sync.destroy();
+    this.reaper = null;
+
+    if (enabled && this.timeline) {
+      const sync = new ReaperSync(this.timeline, this.engine, this.bridge, { grid: this.grid, setTempo: this.setTempo, onSource: this.onSource });
+
+      this.reaper = { sync, off: sync.on('change', () => this.emit('change', {})) };
+    }
+
+    this.closeIdleBridge();
+    this.emit('change', {});
   }
 
   /** Join or leave an Ableton Link session through the bridge. */
@@ -188,12 +230,13 @@ export class StudioSync extends Emitter<StudioSyncEvents> {
     void this.sendClock(null);
     void this.followClock(null);
     this.setLink(false);
+    this.setReaper(false);
     this.removeAllListeners();
   }
 
   /** Let go of the bridge when nothing uses it. */
   private closeIdleBridge() {
-    if (!this.link) this.bridgeClient?.close();
+    if (!this.link && !this.reaper) this.bridgeClient?.close();
   }
 
   /** A port came or went: let go of one that was unplugged. */

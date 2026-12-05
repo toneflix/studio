@@ -37,6 +37,7 @@
   },
   "files": [
     "dist",
+    "reaper",
     "README.md",
     "LICENSE"
   ],
@@ -48,7 +49,8 @@
     "ws": "^8.23.1"
   },
   "devDependencies": {
-    "@types/ws": "^8.18.2"
+    "@types/ws": "^8.18.2",
+    "wasmoon": "^1.16.0"
   },
   "engines": {
     "node": ">=22.18"

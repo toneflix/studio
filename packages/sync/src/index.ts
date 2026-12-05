@@ -6,3 +6,5 @@ export * from './studio-sync.ts';
 export * from './bridge-protocol.ts';
 export * from './bridge-client.ts';
 export * from './link-sync.ts';
+export * from './reaper-state.ts';
+export * from './reaper-sync.ts';

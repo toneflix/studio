@@ -48,7 +48,7 @@ const roadmap = [
   },
   { stage: 'Available', title: 'MIDI clock sync', text: 'Play, stop, position and tempo in step with a desktop DAW, drum machine or synth over MIDI clock, leading or following.' },
   { stage: 'Available', title: 'Ableton Link', text: 'Tempo, bars and play in step with Live, Bitwig and other Link apps through a small bridge app.' },
-  { stage: 'Next', title: 'Live edits with REAPER', text: 'Tracks, clips, mixing and automation changed in REAPER and the studio at once.' },
+  { stage: 'Available', title: 'Live edits with REAPER', text: 'Tracks, clips, mixing and automation changed in REAPER and the studio at once.' },
   { stage: 'Future', title: 'Any DAW, live, audio included', text: 'A Toneflix Studio plugin (VST3 and AU) inside Ableton Live, FL Studio or Logic Pro that streams audio and changes to the web studio.' },
 ];
 

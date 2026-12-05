@@ -76,8 +76,10 @@ const browser = new StudioBrowser('#timeline', {
     communityWamSource(),
   ],
 });
-// MIDI clock in and out from the sync button; a followed tempo goes to the timeline too
+// MIDI clock, Ableton Link and live REAPER sync from the sync button; a followed tempo goes to the timeline too
 const sync = new StudioSync(engine, {
+  timeline,
+  onSource: (id, buffer) => void waveforms.get(`reaper:${id}:${buffer.length}`, () => buffer).then((peaks) => timeline.setSource({ id }, peaks)),
   setTempo: (bpm) => {
     timeline.setGrid({ bpm });
     engine.metronome.grid.set({ bpm });

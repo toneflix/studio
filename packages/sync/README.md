@@ -1,6 +1,6 @@
 # @toneflix/studio-sync
 
-Live sync for [Toneflix Studio](https://toneflix.github.io/studio/). Keep play, stop, position and tempo in step with desktop DAWs, drum machines and synths through MIDI clock, as the leader or the follower.
+Live sync for [Toneflix Studio](https://toneflix.github.io/studio/). Keep play, stop, position and tempo in step with desktop DAWs, drum machines and synths through MIDI clock (as the leader or the follower) and Ableton Link, and edit the same song live in REAPER and the studio.
 
 ```sh
 pnpm add @toneflix/studio-sync

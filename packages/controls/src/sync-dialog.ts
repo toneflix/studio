@@ -27,6 +27,14 @@ export interface SyncLabels {
   apps: string;
   playing: string;
   stopped: string;
+  reaper: string;
+  reaperHint: string;
+  connectReaper: string;
+  disconnectReaper: string;
+  reaperWaiting: string;
+  reaperMissing: string;
+  reaperLive: string;
+  reaperFiles: string;
 }
 
 export const DEFAULT_SYNC_LABELS: SyncLabels = {
@@ -55,6 +63,14 @@ export const DEFAULT_SYNC_LABELS: SyncLabels = {
   apps: '{n} other apps',
   playing: 'playing',
   stopped: 'stopped',
+  reaper: 'REAPER',
+  reaperHint: 'Work on this session in REAPER and here at once: tracks, clips, mixing, automation, play and position stay in step both ways. Needs the bridge app and its Toneflix Studio script running in REAPER.',
+  connectReaper: 'Sync with REAPER',
+  disconnectReaper: 'Stop syncing',
+  reaperWaiting: 'Waiting for REAPER: run the Toneflix Studio sync script from its Actions list.',
+  reaperMissing: 'The bridge is running without REAPER sync.',
+  reaperLive: 'In step with {project}',
+  reaperFiles: ' · moving {n} audio files',
 };
 
 export interface SyncDialogOptions {
@@ -155,6 +171,34 @@ export const createSyncDialog = (doc: Document, sync: StudioSync, options: SyncD
     return section;
   };
 
+  const reaperSection = () => {
+    const section = el('section', 'tfs-sync-section');
+    const toggle = el('button', 'tfs-sync-button', sync.reaperEnabled ? labels.disconnectReaper : labels.connectReaper);
+
+    toggle.type = 'button';
+    toggle.setAttribute('aria-pressed', String(sync.reaperEnabled));
+    toggle.addEventListener('click', () => sync.setReaper(!sync.reaperEnabled));
+    section.append(el('h3', undefined, labels.reaper), el('p', 'tfs-sync-hint', labels.reaperHint), toggle);
+
+    const live = sync.reaperSync;
+    if (!live) return section;
+
+    const bridge = sync.bridge;
+    const status = el('p', 'tfs-sync-status');
+
+    if (bridge.status !== 'open') status.textContent = labels.bridgeWaiting;
+    else if (!bridge.offers('reaper')) status.textContent = labels.reaperMissing;
+    else if (!live.connected) status.textContent = labels.reaperWaiting;
+    else {
+      status.textContent = labels.reaperLive.replace('{project}', live.project || 'REAPER') + (live.pending ? labels.reaperFiles.replace('{n}', String(live.pending)) : '');
+      status.dataset.state = 'on';
+    }
+
+    section.append(status);
+
+    return section;
+  };
+
   const update = () => {
     if (!dialog.open) return;
 
@@ -162,7 +206,7 @@ export const createSyncDialog = (doc: Document, sync: StudioSync, options: SyncD
     pending = dialog.contains(doc.activeElement) && doc.activeElement?.tagName === 'SELECT';
     if (pending) return;
 
-    body.replaceChildren(midiSection(), linkSection());
+    body.replaceChildren(midiSection(), linkSection(), ...(sync.reaperSupported ? [reaperSection()] : []));
   };
 
   dialog.className = 'tfs-dialog tfs-sync';
