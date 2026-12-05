@@ -16,7 +16,7 @@ import { injectControlStyles } from './styles.ts';
 /** A toolbar button, the File menu, the snap picker, the transport display, the output meter, or `'|'` for a divider. */
 export type ToolbarItem = Exclude<IconName, 'pause' | 'mute' | 'solo' | 'save' | 'close' | 'chevron' | 'plugin' | 'add' | 'expand' | 'collapse'> | 'file' | 'display' | 'meter' | '|';
 
-export type ToolbarLabels = Record<Exclude<ToolbarItem, '|'> | 'pause' | 'tempo' | 'timeSignature' | 'save' | 'close' | 'appProject' | 'reaperProject' | 'importMidi' | 'exportMidi', string>;
+export type ToolbarLabels = Record<Exclude<ToolbarItem, '|'> | 'pause' | 'tempo' | 'timeSignature' | 'save' | 'close' | 'appProject' | 'reaperProject' | 'dawProject' | 'importMidi' | 'exportMidi', string>;
 
 /** What hooks and custom actions get to work with. */
 export interface ToolbarContext {
@@ -169,6 +169,7 @@ export const DEFAULT_LABELS: ToolbarLabels = {
   openProject: 'Open project…',
   appProject: 'Save as {app} project (.{ext})',
   reaperProject: 'Save as REAPER project (.zip), without plugins',
+  dawProject: 'Save as DAWproject for Bitwig, Studio One or Cubase (.dawproject), without plugins',
   importMidi: 'Import MIDI…',
   exportMidi: 'Export MIDI (.mid)',
   save: 'Save',
@@ -224,7 +225,7 @@ export class StudioToolbar {
     this.onSave = options.onSave;
     this.project = {
       app: options.app ?? DEFAULT_APP,
-      formats: options.projectFormats?.length ? options.projectFormats : ['app', 'reaper'],
+      formats: options.projectFormats?.length ? options.projectFormats : ['app', 'reaper', 'dawproject'],
       projectName: options.projectName,
       onProjectSource: options.onProjectSource,
       onProjectOpen: options.onProjectOpen,
@@ -521,7 +522,11 @@ export class StudioToolbar {
   private saveItems(button: HTMLButtonElement | undefined) {
     const { formats, app } = this.project;
     const label = (format: ProjectFormat) =>
-      format === 'app' ? this.labels.appProject.replace('{app}', app.name).replace('{ext}', app.extension ?? DEFAULT_APP.extension) : this.labels.reaperProject;
+      format === 'app'
+        ? this.labels.appProject.replace('{app}', app.name).replace('{ext}', app.extension ?? DEFAULT_APP.extension)
+        : format === 'dawproject'
+          ? this.labels.dawProject
+          : this.labels.reaperProject;
 
     return formats.map((format) => ({ label: label(format), onSelect: () => void this.busy(button, () => this.saveProject(format)) }));
   }
@@ -669,7 +674,7 @@ export class StudioToolbar {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  /** Pick an app project, a zipped REAPER project, or an .rpp with its audio files, and open it. */
+  /** Pick an app project, a DAWproject, a zipped REAPER project, or an .rpp with its audio files, and open it. */
   private openProject(button: HTMLButtonElement | undefined) {
     const engine = this.engine;
     if (!engine) return;
@@ -677,7 +682,7 @@ export class StudioToolbar {
     const input = this.doc.createElement('input');
 
     input.type = 'file';
-    input.accept = `.${this.project.app.extension ?? DEFAULT_APP.extension},.zip,.rpp,audio/*`;
+    input.accept = `.${this.project.app.extension ?? DEFAULT_APP.extension},.dawproject,.zip,.rpp,audio/*`;
     input.multiple = true;
     input.addEventListener('change', () => {
       const files = [...(input.files ?? [])];
