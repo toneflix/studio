@@ -43,6 +43,8 @@ export interface RenderOptions {
    * that only take hold while audio runs.
    */
   effects?: (track: string | null, context: BaseAudioContext, atStart: (task: () => unknown) => void) => Effect[] | Promise<Effect[]>;
+  /** Only these tracks are heard, as for a stem; the rest are muted and solos are ignored. Buses they play or send into stay in */
+  tracks?: readonly string[];
 }
 
 interface Playing {
@@ -331,6 +333,14 @@ export class AudioEngine extends Emitter<AudioEngineEvents> {
 
     engine.current = this.current;
     engine.mixer.restore(this.mixer.snapshot());
+
+    if (options.tracks) {
+      const heard = new Set(options.tracks);
+
+      for (const track of this.current.tracks) engine.mixer.set(track.id, { mute: !heard.has(track.id), solo: false });
+      for (const bus of engine.mixer.buses) engine.mixer.set(bus.id, { solo: false });
+    }
+
     engine.syncInstruments();
     await engine.instrumentsReady();
 
