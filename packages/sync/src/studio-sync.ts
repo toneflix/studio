@@ -1,4 +1,6 @@
 import { Emitter, type Grid } from '@toneflix/studio-core';
+import { BridgeClient, type BridgeClientOptions } from './bridge-client.ts';
+import { LinkSync } from './link-sync.ts';
 import { MidiClockIn } from './midi-clock-in.ts';
 import { MidiClockOut, type SyncEngine } from './midi-clock-out.ts';
 
@@ -12,6 +14,8 @@ export interface StudioSyncOptions {
   setTempo?: (bpm: number) => void;
   /** Asks the browser for MIDI access; `navigator.requestMIDIAccess` by default */
   requestMidi?: () => Promise<MIDIAccess>;
+  /** How to reach the bridge app that links to Ableton Link and REAPER */
+  bridge?: BridgeClientOptions;
 }
 
 /** A MIDI port that clock can go to or come from. */
@@ -27,7 +31,8 @@ export interface StudioSyncEvents extends Record<string, unknown> {
 
 /**
  * Everything that keeps a session in step with other music software and gear, in one
- * place for a settings panel: MIDI clock out to one output and in from one input.
+ * place for a settings panel: MIDI clock out to one output and in from one input, and
+ * Ableton Link through the bridge app.
  */
 export class StudioSync extends Emitter<StudioSyncEvents> {
   readonly engine: SyncEngine;
@@ -38,12 +43,16 @@ export class StudioSync extends Emitter<StudioSyncEvents> {
   private accessError: unknown = null;
   private out: { port: MIDIOutput; clock: MidiClockOut } | null = null;
   private in: { port: MIDIInput; clock: MidiClockIn; off: () => void } | null = null;
+  private readonly bridgeOptions: BridgeClientOptions;
+  private bridgeClient: BridgeClient | null = null;
+  private link: { sync: LinkSync; off: () => void } | null = null;
 
   constructor(engine: SyncEngine, options: StudioSyncOptions = {}) {
     super();
     this.engine = engine;
     this.grid = options.grid ?? engine.metronome.grid;
     this.setTempo = options.setTempo ?? ((bpm) => this.grid.set({ bpm }));
+    this.bridgeOptions = options.bridge ?? {};
     this.requestMidi = options.requestMidi ?? (typeof navigator !== 'undefined' && navigator.requestMIDIAccess ? () => navigator.requestMIDIAccess() : undefined);
   }
 
@@ -89,7 +98,43 @@ export class StudioSync extends Emitter<StudioSyncEvents> {
 
   /** Whether any kind of sync is on. */
   get active() {
-    return !!(this.out || this.in);
+    return !!(this.out || this.in || this.link);
+  }
+
+  /** The connection to the bridge app, made the first time something needs it. */
+  get bridge() {
+    if (!this.bridgeClient) {
+      this.bridgeClient = new BridgeClient(this.bridgeOptions);
+      this.bridgeClient.on('status', () => this.emit('change', {}));
+    }
+
+    return this.bridgeClient;
+  }
+
+  /** Whether the studio is in an Ableton Link session, or trying to join one. */
+  get linkEnabled() {
+    return !!this.link;
+  }
+
+  /** The Link session, once joined. */
+  get linkState() {
+    return this.link?.sync.state ?? null;
+  }
+
+  /** Join or leave an Ableton Link session through the bridge. */
+  setLink(enabled: boolean) {
+    this.link?.off();
+    this.link?.sync.destroy();
+    this.link = null;
+
+    if (enabled) {
+      const sync = new LinkSync(this.engine, this.bridge, { grid: this.grid, setTempo: this.setTempo });
+
+      this.link = { sync, off: sync.on('change', () => this.emit('change', {})) };
+    }
+
+    this.closeIdleBridge();
+    this.emit('change', {});
   }
 
   /** Ask for MIDI access, once; the browser may ask the user. Resolves whether it was granted. */
@@ -142,7 +187,13 @@ export class StudioSync extends Emitter<StudioSyncEvents> {
   destroy() {
     void this.sendClock(null);
     void this.followClock(null);
+    this.setLink(false);
     this.removeAllListeners();
+  }
+
+  /** Let go of the bridge when nothing uses it. */
+  private closeIdleBridge() {
+    if (!this.link) this.bridgeClient?.close();
   }
 
   /** A port came or went: let go of one that was unplugged. */

@@ -47,7 +47,8 @@ const roadmap = [
     text: 'Save a session for REAPER, Bitwig Studio, Studio One or Cubase and open it again, open Ableton Live sets, and send stems and MIDI to Logic Pro, FL Studio or any DAW.',
   },
   { stage: 'Available', title: 'MIDI clock sync', text: 'Play, stop, position and tempo in step with a desktop DAW, drum machine or synth over MIDI clock, leading or following.' },
-  { stage: 'Next', title: 'Live sync with desktop DAWs', text: 'Tempo and phase with Ableton Link through a small bridge app, and live two-way edits with REAPER.' },
+  { stage: 'Available', title: 'Ableton Link', text: 'Tempo, bars and play in step with Live, Bitwig and other Link apps through a small bridge app.' },
+  { stage: 'Next', title: 'Live edits with REAPER', text: 'Tracks, clips, mixing and automation changed in REAPER and the studio at once.' },
   { stage: 'Future', title: 'Any DAW, live, audio included', text: 'A Toneflix Studio plugin (VST3 and AU) inside Ableton Live, FL Studio or Logic Pro that streams audio and changes to the web studio.' },
 ];
 
