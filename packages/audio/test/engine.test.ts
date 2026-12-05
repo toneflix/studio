@@ -306,3 +306,19 @@ test('offline renders pause once per quantum just after each main thread note', 
     [0, 52, 76],
   );
 });
+
+test('play at a context time starts there, or later and further on when too soon', async () => {
+  const { engine, context } = setup();
+
+  await engine.play(2, { at: 1 });
+  assert.deepEqual(engine.clock, { origin: 2, start: 1 });
+
+  context.currentTime = 5;
+  await engine.play(2, { at: 4.9 });
+  assert.equal(engine.clock!.start, 5.04);
+  assert.ok(Math.abs(engine.clock!.origin - 2.14) < 1e-9);
+
+  engine.pause();
+  assert.equal(engine.clock, null);
+  engine.destroy();
+});

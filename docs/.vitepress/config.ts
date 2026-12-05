@@ -47,6 +47,7 @@ export default defineConfig({
           { text: 'Saving projects', link: '/guide/saving' },
           { text: 'Project files and other DAWs', link: '/guide/projects' },
           { text: 'Browser and library', link: '/guide/browser' },
+          { text: 'Sync with DAWs', link: '/guide/sync' },
         ],
       },
       {
