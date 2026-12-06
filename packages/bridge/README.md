@@ -17,7 +17,7 @@ For live REAPER sync, copy the script into REAPER and load it from the Actions l
 toneflix-bridge install-reaper
 ```
 
-Only pages from `localhost`, `127.0.0.1` and the Toneflix Studio docs may connect; add your app with `--origin https://studio.example.com`. See `--help` for the rest.
+Only pages from `localhost`, `127.0.0.1`, the Toneflix Studio docs and [Toneflix Music](https://music.toneflix.net) may connect; add your app with `--origin https://studio.example.com`. See `--help` for the rest.
 
 Ableton Link comes from the [`abletonlink`](https://www.npmjs.com/package/abletonlink) package, installed next to the bridge. It isn't bundled because Link is licensed under the GPL-2.0; without it the bridge runs and reports Link as off.
 

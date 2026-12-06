@@ -4,7 +4,7 @@ import { BRIDGE_PORT } from '@toneflix/studio-sync';
 export interface BridgeSettings {
   /** Port the studio pages connect to */
   port: number;
-  /** Page origins allowed to connect, besides localhost and the Toneflix Studio docs */
+  /** Page origins allowed to connect, besides localhost, the Toneflix Studio docs and Toneflix Music */
   origins: string[];
   /** Whether REAPER sync is on */
   reaper: boolean;

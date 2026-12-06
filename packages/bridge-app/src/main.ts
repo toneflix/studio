@@ -103,7 +103,7 @@ class BridgeApp {
       {
         label: 'Allowed sites',
         submenu: [
-          note('Localhost and the Toneflix Studio docs'),
+          note('Localhost, the Toneflix Studio docs and Toneflix Music'),
           ...origins.map((origin) => note(origin)),
           { type: 'separator' },
           { label: 'Edit settings…', click: () => void shell.openPath(this.settings.path) },

@@ -61,6 +61,8 @@ test('only pages from this computer, the docs and listed origins may connect', (
   assert.equal(originAllowed('http://localhost:5173'), true);
   assert.equal(originAllowed('https://127.0.0.1'), true);
   assert.equal(originAllowed('https://toneflix.github.io'), true);
+  assert.equal(originAllowed('https://music.toneflix.net'), true);
+  assert.equal(originAllowed('http://music.toneflix.net'), false);
   assert.equal(originAllowed('https://evil.example'), false);
   assert.equal(originAllowed('https://studio.example.com/', ['https://studio.example.com']), true);
   assert.equal(originAllowed(undefined), false);

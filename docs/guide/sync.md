@@ -95,7 +95,7 @@ toneflix-bridge
 npx -p @toneflix/studio-bridge -p abletonlink toneflix-bridge
 ```
 
-The bridge listens only on this computer, and only pages served from `localhost`, `127.0.0.1` and the Toneflix Studio docs may connect. Let your own app's pages in with `--origin`:
+The bridge listens only on this computer, and only pages served from `localhost`, `127.0.0.1`, the Toneflix Studio docs and [Toneflix Music](https://music.toneflix.net) may connect. Let your own app's pages in with `--origin`:
 
 ```sh
 toneflix-bridge --origin https://studio.example.com

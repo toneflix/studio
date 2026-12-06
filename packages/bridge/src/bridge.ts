@@ -27,7 +27,7 @@ export interface BridgeOptions {
   port?: number;
   /** Interface to listen on; only this computer (127.0.0.1) by default */
   host?: string;
-  /** Page origins allowed to connect, besides localhost and the Toneflix Studio docs */
+  /** Page origins allowed to connect, besides localhost, the Toneflix Studio docs and Toneflix Music */
   origins?: readonly string[];
   /** Let any web page connect; only for testing */
   anyOrigin?: boolean;
@@ -37,8 +37,8 @@ export interface BridgeOptions {
   log?: (line: string) => void;
 }
 
-/** Origins that may always connect: pages served from this computer and the docs playground. */
-const ALWAYS = [/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/, /^https:\/\/toneflix\.github\.io$/];
+/** Origins that may always connect: pages served from this computer, the docs playground and Toneflix Music. */
+const ALWAYS = [/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/, /^https:\/\/toneflix\.github\.io$/, /^https:\/\/music\.toneflix\.net$/];
 
 /** Whether a page origin may use the bridge. */
 export const originAllowed = (origin: string | undefined, extra: readonly string[] = []) => {
