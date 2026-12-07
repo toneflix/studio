@@ -1,6 +1,6 @@
 {
   "name": "@toneflix/studio-bridge-app",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "productName": "Toneflix Studio Bridge",
   "private": true,
   "description": "The Toneflix Studio bridge as a tray app: links the web studio to Ableton Link and REAPER, with no terminal needed.",

@@ -1,6 +1,6 @@
 {
   "name": "@toneflix/studio-bridge",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "The Toneflix Studio bridge: a small app on the musician's computer that links the web studio to Ableton Link sessions and live REAPER projects.",
   "license": "MIT",
   "author": "Toneflix <code@toneflix.com.ng>",
