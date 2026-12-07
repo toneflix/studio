@@ -29,6 +29,11 @@ export interface BridgeOptions {
   host?: string;
   /** Page origins allowed to connect, besides localhost and the Toneflix Studio docs */
   origins?: readonly string[];
+  /**
+   * Asked once when a page from any other origin tries to connect, for example to show
+   * the person a prompt; true lets it in. The answer holds until the bridge stops.
+   */
+  ask?: (origin: string) => boolean | Promise<boolean>;
   /** Let any web page connect; only for testing */
   anyOrigin?: boolean;
   modules: BridgeModule[];
@@ -48,6 +53,9 @@ export const originAllowed = (origin: string | undefined, extra: readonly string
 
   return ALWAYS.some((pattern) => pattern.test(normal)) || extra.some((allowed) => allowed.replace(/\/+$/, '').toLowerCase() === normal);
 };
+
+/** Whether a page origin is a web address a person could be asked about. */
+const askable = (origin: string | undefined): origin is string => !!origin && /^https?:\/\/[^/\s]+$/i.test(origin);
 
 /** Reads a packed binary message: `[header length: u32 LE][header JSON][data]`. */
 const unpack = (data: Buffer) => {
@@ -98,13 +106,32 @@ export class Bridge {
   static start(options: BridgeOptions) {
     const port = options.port ?? BRIDGE_PORT;
     const origins = options.origins ?? [];
+    const answers = new Map<string, Promise<boolean>>();
+    const ask = (origin: string) => {
+      const normal = origin.replace(/\/+$/, '').toLowerCase();
+      let answer = answers.get(normal);
+
+      if (!answer) {
+        answer = Promise.resolve()
+          .then(() => options.ask!(normal))
+          .catch(() => false);
+        answers.set(normal, answer);
+      }
+
+      return answer;
+    };
 
     return new Promise<Bridge>((resolve, reject) => {
       const server = new WebSocketServer({
         port,
         host: options.host ?? '127.0.0.1',
         maxPayload: 512 * 1024 * 1024,
-        verifyClient: ({ origin }: { origin: string }) => !!options.anyOrigin || originAllowed(origin, origins),
+        verifyClient: ({ origin }: { origin: string }, done: (allowed: boolean) => void) => {
+          if (options.anyOrigin || originAllowed(origin, origins)) return done(true);
+          if (!options.ask || !askable(origin)) return done(false);
+
+          void ask(origin).then(done);
+        },
       });
 
       server.once('listening', () => {

@@ -9,6 +9,6 @@ pnpm --filter @toneflix/studio-bridge-app start   # run it from source
 pnpm --filter @toneflix/studio-bridge-app dist    # build installers for this system into release/
 ```
 
-Settings live in `settings.json` in the app's data folder (**Allowed sites > Edit settings…** opens it): `port`, `origins` (extra page origins allowed to connect), `reaper` (REAPER sync on or off) and `reaperDir` (a portable REAPER's folder).
+Settings live in `settings.json` in the app's data folder (**Allowed sites > Edit settings…** opens it): `port`, `origins` (sites allowed to connect; the app asks the first time a new site tries), `reaper` (REAPER sync on or off) and `reaperDir` (a portable REAPER's folder).
 
 GPL-2.0-or-later, because it includes Ableton's [Link](https://github.com/Ableton/link) library through the [`abletonlink`](https://www.npmjs.com/package/abletonlink) package. See [COPYING](COPYING).

@@ -54,7 +54,14 @@ class BridgeApp {
     this.problem = null;
 
     try {
-      this.bridge = await Bridge.start({ port, origins, modules: this.reaper ? [this.link, this.reaper] : [this.link], version: app.getVersion(), log });
+      this.bridge = await Bridge.start({
+        port,
+        origins,
+        ask: (origin) => this.allow(origin),
+        modules: this.reaper ? [this.link, this.reaper] : [this.link],
+        version: app.getVersion(),
+        log,
+      });
       this.log(`Listening on ws://127.0.0.1:${this.bridge.port}`);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
@@ -104,7 +111,10 @@ class BridgeApp {
         label: 'Allowed sites',
         submenu: [
           note('Localhost and the Toneflix Studio docs'),
-          ...origins.map((origin) => note(origin)),
+          ...origins.map((origin) => ({
+            label: origin,
+            submenu: [{ label: 'Remove', click: () => this.change({ origins: origins.filter((other) => other !== origin) }) }],
+          })),
           { type: 'separator' },
           { label: 'Edit settings…', click: () => void shell.openPath(this.settings.path) },
         ],
@@ -146,6 +156,27 @@ class BridgeApp {
   private change(changes: Parameters<SettingsFile['update']>[0]) {
     this.settings.update(changes);
     void this.run();
+  }
+
+  /** Ask whether a site may use the bridge, and remember a yes in the settings. */
+  private async allow(origin: string) {
+    app.focus({ steal: true });
+
+    const { response } = await dialog.showMessageBox({
+      type: 'question',
+      message: `Let ${origin} use the Toneflix Studio bridge?`,
+      detail: 'It will be able to join Ableton Link with your other music apps and edit the project open in REAPER. Only allow sites you trust.',
+      buttons: ['Allow', "Don't allow"],
+      defaultId: 1,
+      cancelId: 1,
+    });
+    const allowed = response === 0;
+
+    this.log(`${allowed ? 'Allowed' : 'Turned away'} ${origin}`);
+    if (allowed && !this.settings.value.origins.includes(origin)) this.settings.update({ origins: [...this.settings.value.origins, origin] });
+    this.refresh();
+
+    return allowed;
   }
 
   private async installReaper() {

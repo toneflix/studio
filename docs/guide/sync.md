@@ -76,7 +76,7 @@ A web page can't reach Ableton Link or REAPER on its own: Link talks over the lo
 
 For musicians: download the installer for macOS, Windows or Linux from the [releases page](https://github.com/toneflix/studio/releases). It sits in the menu bar or system tray, starts with the computer, and needs no terminal or Node.js. Ableton Link is built in.
 
-Its menu shows whether a studio page is connected, the Link session's tempo and other apps, and the REAPER project it is in step with. From there you can install the REAPER script, turn REAPER sync off, and choose whether it starts at login. **Allowed sites > Edit settings…** opens its settings file, where `origins` lets your own app's pages connect and `port` moves it to another port; the bridge restarts when the file is saved.
+Its menu shows whether a studio page is connected, the Link session's tempo and other apps, and the REAPER project it is in step with. From there you can install the REAPER script, turn REAPER sync off, and choose whether it starts at login. The first time a page from any site other than this computer or the docs tries to connect, the app asks whether to allow it and remembers a yes, so a studio built into your own app works without setup. **Allowed sites** lists the sites allowed so far, each with **Remove**, and **Edit settings…** opens its settings file, where `origins` holds those sites and `port` moves the bridge to another port; the bridge restarts when the file is saved.
 
 The installers aren't signed yet. On macOS, right-click the app and choose **Open** the first time; on Windows, choose **More info > Run anyway**.
 
@@ -95,7 +95,7 @@ toneflix-bridge
 npx -p @toneflix/studio-bridge -p abletonlink toneflix-bridge
 ```
 
-The bridge listens only on this computer, and only pages served from `localhost`, `127.0.0.1` and the Toneflix Studio docs may connect. Let your own app's pages in with `--origin`:
+The bridge listens only on this computer, and only pages served from `localhost`, `127.0.0.1` and the Toneflix Studio docs may connect without asking. The tray app asks the person about any other site; the command line bridge has no window to ask in, so let your own app's pages in with `--origin`:
 
 ```sh
 toneflix-bridge --origin https://studio.example.com

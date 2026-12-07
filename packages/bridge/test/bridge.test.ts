@@ -97,6 +97,38 @@ test('pages from other origins are turned away', async () => {
   await bridge.close();
 });
 
+test('pages from other origins are let in once the person allows them, and asked about once', async () => {
+  const asked: string[] = [];
+  const bridge = await Bridge.start({
+    port: 0,
+    modules: [],
+    ask: (origin) => {
+      asked.push(origin);
+
+      return origin === 'https://studio.example.com';
+    },
+  });
+
+  const page = await connect(bridge.port, 'https://studio.example.com');
+
+  await assert.rejects(connect(bridge.port, 'https://evil.example'));
+  await assert.rejects(connect(bridge.port, 'https://evil.example'));
+  page.socket.close();
+  await connect(bridge.port, 'https://studio.example.com').then(({ socket }) => socket.close());
+  assert.deepEqual(asked, ['https://studio.example.com', 'https://evil.example']);
+  await bridge.close();
+});
+
+test('pages without a web origin are turned away without asking', async () => {
+  let asked = 0;
+  const bridge = await Bridge.start({ port: 0, modules: [], ask: () => ++asked > 0 });
+
+  await assert.rejects(connect(bridge.port, 'file://'));
+  await assert.rejects(connect(bridge.port, 'null'));
+  assert.equal(asked, 0);
+  await bridge.close();
+});
+
 test('without the abletonlink package, Link is reported as unavailable', async () => {
   const bridge = await Bridge.start({ port: 0, modules: [new LinkModule({ error: 'Install abletonlink' })] });
   const page = await connect(bridge.port, 'http://localhost');
